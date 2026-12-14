@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Dash</title>
-<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Pick one of six pixel-art cars and race two laps of a new seeded track every day, rotating through snowy, desert, sunset coast, forest and neon city themes. Also has a free-run mode with track codes and a garage with car stats and paint colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Pick one of six pixel-art cars and race two laps of a new seeded track every day, rotating through snowy, desert, sunset coast, forest and neon city themes. Dodge traffic, hit boost pads and beat your checkpoint splits, or create an online room with a 4-letter code and race friends live. Also has a free-run mode and a garage with car stats and paint colours.">
 <style>
   html, body { margin: 0; height: 100%; background: #07060d; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -21,10 +23,35 @@
   #tRight { left: 100px; bottom: 18px; }
   #tBrake { right: 100px; bottom: 18px; }
   #tGas   { right: 14px;  bottom: 18px; height: 110px !important; }
+  #net { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(7,6,13,0.6); font-family: 'Press Start 2P', monospace; color: #fff; }
+  #net[hidden] { display: none; }
+  #net .box { width: min(440px, 100%); background: #15112a; border: 4px solid #ffd23a; box-shadow: 0 0 0 4px #1a0c24, 8px 8px 0 #000; padding: 18px; display: grid; gap: 12px; box-sizing: border-box; }
+  #net h1 { margin: 0; font-size: 18px; color: #ffd23a; text-shadow: 3px 3px 0 #c0381e; font-weight: 400; }
+  #net label { display: grid; gap: 6px; font-size: 10px; color: #9aa0c0; }
+  #net input { font: 16px 'Press Start 2P', monospace; padding: 10px; background: #07060d; color: #fff; border: 3px solid #4a4470; text-transform: uppercase; min-height: 44px; box-sizing: border-box; width: 100%; min-width: 0; }
+  #net button { font: 11px 'Press Start 2P', monospace; min-height: 44px; padding: 10px; background: #2a2450; color: #fff; border: 3px solid #6a62a8; cursor: pointer; }
+  #net button:hover { background: #3a3470; }
+  #net button.go { background: #ffd23a; color: #1a0c24; border-color: #fff2a0; }
+  #net input:focus-visible, #net button:focus-visible { outline: 3px solid #7affa8; outline-offset: 2px; }
+  #net .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  #net p { margin: 0; font-size: 9px; line-height: 1.7; color: #9ad8ff; min-height: 1.7em; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="320" height="180" tabindex="0" aria-label="Daily Dash racing game"></canvas>
+<div id="net" hidden>
+  <form class="box" id="netForm" autocomplete="off">
+    <h1>ONLINE RACE</h1>
+    <label>YOUR NAME <input id="netName" maxlength="8" spellcheck="false"></label>
+    <button type="button" class="go" id="netQuick">QUICK RACE</button>
+    <button type="button" id="netCreate">CREATE A ROOM</button>
+    <label>ROOM CODE FROM A FRIEND
+      <span class="row"><input id="netCode" maxlength="4" spellcheck="false" placeholder="ABCD"><button type="submit" id="netJoin">JOIN</button></span>
+    </label>
+    <p id="netMsg"></p>
+    <button type="button" id="netBack">BACK</button>
+  </form>
+</div>
 <div id="touch" hidden>
   <button id="tLeft" type="button" aria-label="Steer left">&#9664;</button>
   <button id="tRight" type="button" aria-label="Steer right">&#9654;</button>
@@ -472,12 +499,12 @@ function genChevron() {
   for (const x0 of [3, 10, 17]) for (let i = 0; i < 6; i++) { R(g, x0 + i, 2 + i, 3, 1, '#14121e'); R(g, x0 + i, 13 - i, 3, 1, '#14121e'); }
   return c;
 }
-function genGantry() {
+function genGantry(label, ink, glow) {
   const [c, g] = mk(460, 82);
   for (const x of [0, 448]) { R(g, x, 20, 12, 62, '#80808c'); R(g, x + 8, 20, 4, 62, '#5a5a66'); R(g, x + 2, 20, 1, 62, '#a8a8b4'); }
   R(g, 0, 0, 460, 22, '#18161f'); R(g, 0, 0, 460, 1, '#3a3848');
   for (let x = 0; x < 460; x += 6) { R(g, x, 22, 3, 3, (x / 6) % 2 ? '#f4f4f4' : '#14121e'); R(g, x + 3, 22, 3, 3, (x / 6) % 2 ? '#14121e' : '#f4f4f4'); }
-  text(g, 'DAILY DASH', 230, 4, '#ffd23a', 3, 'center', '#c0381e');
+  text(g, label, 230, 4, ink, 3, 'center', glow);
   for (let x = 14; x < 450; x += 28) R(g, x, 16, 2, 2, '#ff4040');
   return c;
 }
@@ -500,36 +527,37 @@ function buildSprites() {
   for (let i = 0; i < 6; i++) addSpr('bld' + i, genBuilding(90 + i));
   for (let i = 0; i < 3; i++) addSpr('neon' + i, genNeon(120 + i));
   addSpr('chev', genChevron(), true);
-  addSpr('gantry', genGantry());
+  addSpr('gantry', genGantry('DAILY DASH', '#ffd23a', '#c0381e'));
+  addSpr('checkpoint', genGantry('CHECKPOINT', '#7affa8', '#1a6a3a'));
 }
 
 /* ---------- the five themes (one per day, in rotation) ---------- */
 const THEMES = [
-  { id: 'snow', name: 'FROSTBITE PASS', blurb: 'ICY MOUNTAIN PASS. LESS GRIP',
+  { id: 'snow', traffic: 14, name: 'FROSTBITE PASS', blurb: 'ICY MOUNTAIN PASS. LESS GRIP',
     grip: 0.82, offGrip: 0.7, offRR: 16, weather: 'snow', laps: 2, lapSegs: 900,
     sky: ['#46669e', '#6f8fc4', '#a2bce2', '#d6e2f4'], fog: '#d8e2f2',
     road: { roadL: '#70757f', roadD: '#696e79', rumL: '#f4f8ff', rumD: '#d04040', lane: '#f4f8ff', grassL: '#eaf1fa', grassD: '#d9e3f0' },
     layout: { straight: 2, sweep: 2, sharp: 3, sbend: 3, hill: 2, hillCurve: 3 }, curve: [3, 6], hill: 3000,
     scenery: [['pineS1', 6, 2.3], ['pineS2', 6, 2.3], ['rockS', 2, 2.0], ['snowman', 1, 1.6]], density: 0.3 },
-  { id: 'desert', name: 'SUNSCORCH DUNES', blurb: 'BIG DUNES. SAND EATS SPEED',
+  { id: 'desert', traffic: 12, name: 'SUNSCORCH DUNES', blurb: 'BIG DUNES. SAND EATS SPEED',
     grip: 0.98, offGrip: 0.75, offRR: 22, weather: null, laps: 2, lapSegs: 950,
     sky: ['#2a70c4', '#4a92da', '#8cc0e6', '#f2dca2'], fog: '#f0dca4',
     road: { roadL: '#7a6e66', roadD: '#73675f', rumL: '#f4e6c8', rumD: '#c8502e', lane: '#fff0c8', grassL: '#e8b864', grassD: '#dcaa56' },
     layout: { straight: 3, sweep: 4, sharp: 1, sbend: 1, hill: 4, hillCurve: 2 }, curve: [1.5, 4], hill: 3800,
     scenery: [['cactus1', 5, 2.0], ['cactus2', 5, 2.0], ['rockD', 3, 2.2], ['deadbush', 3, 1.6]], density: 0.16 },
-  { id: 'coast', name: 'SUNSET COAST', blurb: 'FAST SWEEPERS BY THE SEA',
+  { id: 'coast', traffic: 18, name: 'SUNSET COAST', blurb: 'FAST SWEEPERS BY THE SEA',
     grip: 1.0, offGrip: 0.75, offRR: 18, weather: null, laps: 2, lapSegs: 950,
     sky: ['#2a1a5a', '#6a2a7a', '#c23a78', '#f06a5a', '#f8a850'], fog: '#f4a070',
     road: { roadL: '#5e5a6e', roadD: '#585468', rumL: '#ffffff', rumD: '#e04848', lane: '#fff8e0', grassL: '#f0d48c', grassD: '#e6c87e' },
     layout: { straight: 2, sweep: 5, sharp: 1, sbend: 2, hill: 2, hillCurve: 1 }, curve: [2, 4.5], hill: 1800,
     scenery: [['palm1', 7, 2.4], ['palm2', 7, 2.4], ['umbR', 2, 1.6], ['umbB', 2, 1.6], ['rockC', 2, 2.0], ['bushT', 2, 1.8]], density: 0.22 },
-  { id: 'forest', name: 'PINE VALLEY', blurb: 'ROLLING HILLS AND TWISTS',
+  { id: 'forest', traffic: 16, name: 'PINE VALLEY', blurb: 'ROLLING HILLS AND TWISTS',
     grip: 1.0, offGrip: 0.8, offRR: 12, weather: null, laps: 2, lapSegs: 900,
     sky: ['#3a88e0', '#5aa4ee', '#8cc4f6', '#c4e4fc'], fog: '#c8e4f8',
     road: { roadL: '#6a6a6e', roadD: '#646468', rumL: '#ffffff', rumD: '#c83232', lane: '#ffffff', grassL: '#48a848', grassD: '#3e983e' },
     layout: { straight: 2, sweep: 3, sharp: 2, sbend: 2, hill: 3, hillCurve: 3 }, curve: [2, 5.5], hill: 2600,
     scenery: [['pine1', 5, 2.4], ['pine2', 5, 2.4], ['tree1', 4, 2.2], ['tree2', 4, 2.2], ['bushG', 3, 1.8], ['rockF', 1, 2.0]], density: 0.34 },
-  { id: 'city', name: 'NEON CITY', blurb: 'NIGHT STREETS. WALLS HURT',
+  { id: 'city', traffic: 24, name: 'NEON CITY', blurb: 'NIGHT STREETS. WALLS HURT',
     grip: 0.97, offGrip: 0.85, offRR: 10, weather: null, laps: 2, lapSegs: 880,
     sky: ['#06061a', '#120c30', '#2a1448', '#5a1e5e'], fog: '#2a1440',
     road: { roadL: '#36364c', roadD: '#303046', rumL: '#c8c8dc', rumD: '#3a46c8', lane: '#f4d040', grassL: '#4c4a62', grassD: '#46445c' },
@@ -586,9 +614,30 @@ function buildTrack(key, themeIdx) {
   road(0, 30, 0, 0, 0);
 
   const N = segs.length;
-  // start line + gantry
+  // start line + gantry, and a checkpoint halfway round
   for (let i = 3; i <= 4; i++) segs[i].start = true;
   segs[4].sprites.push({ spr: 'gantry', offset: 0, scale: 1, collide: false });
+  const cpSeg = Math.round(N / 2);
+  segs[cpSeg].sprites.push({ spr: 'checkpoint', offset: 0, scale: 1, collide: false });
+  segs[cpSeg].cp = true;
+  // four boost pads a lap, on gentle stretches, spread out
+  const brng = mulberry32(hashStr(key + '|boost|' + th.id));
+  for (let b = 0; b < 4; b++) {
+    const from = Math.floor(60 + b * (N - 100) / 4);
+    for (let tries = 0; tries < 200; tries++) {
+      const i = from + Math.floor(brng() * (N - 100) / 4);
+      let ok = true;
+      for (let k = -4; k < 14 && ok; k++) { const sg = segs[(i + k) % N]; if (Math.abs(sg.curve) > 2.5 || sg.warn || sg.cp || sg.start) ok = false; }
+      if (ok) { const lane = [-0.667, 0, 0.667][brng() * 3 | 0]; for (let k = 0; k < 8; k++) segs[(i + k) % N].boost = lane; break; }
+    }
+  }
+  // traffic: lane, speed and start point; where a car is at race time t is fixed, so every player meets the same traffic
+  const trng = mulberry32(hashStr(key + '|traffic|' + th.id)), traffic = [];
+  for (let i = 0; i < th.traffic; i++) {
+    const ci = trng() * 6 | 0;
+    traffic.push({ z0: (60 + trng() * (N - 80)) * SEG_L, lane: [-0.667, 0, 0.667][trng() * 3 | 0], v: 19 + trng() * 12,
+      car: CARS[[0, 1, 1, 0, 4, 5][ci]], paint: [0, 1, 2, 4, 5, 6, 7, 9][trng() * 8 | 0] });
+  }
   // chevrons on the outside of sharp corners
   for (const [i, c] of warn) for (let k = -14; k <= 6; k += 5) {
     const s = segs[(i + k + N) % N];
@@ -615,7 +664,7 @@ function buildTrack(key, themeIdx) {
       }
     }
   }
-  return { key, theme: themeIdx, segs, N, length: N * SEG_L };
+  return { key, theme: themeIdx, segs, N, length: N * SEG_L, cpZ: cpSeg * SEG_L, traffic };
 }
 
 /* ---------- theme art: sky and parallax layers ---------- */
@@ -756,6 +805,11 @@ function drawRoadRows(seg, p1, p2, fogLv, maxY, th) {
       for (let k = 0, xx = x - w; xx < x + w; xx += bl, k++) { ctx.fillStyle = (k + row) % 2 ? '#f4f4f4' : '#1a1a20'; ctx.fillRect(Math.round(xx), y, Math.ceil(bl), 1); }
     } else {
       ctx.fillStyle = road; ctx.fillRect(Math.round(x - w), y, Math.round(x + w) - Math.round(x - w), 1);
+      if (seg.boost !== undefined) {
+        const bx = x + seg.boost * w, bw2 = w * 0.2, rowK = Math.floor((p1.screen.y - y) / Math.max(1, dy) * 4);
+        ctx.fillStyle = (seg.index + rowK) % 3 === 0 ? '#fff2a0' : (seg.index % 2 ? '#ffd23a' : '#ff8a1a');
+        ctx.fillRect(Math.round(bx - bw2), y, Math.max(1, Math.round(bw2 * 2)), 1);
+      }
       if (alt) {
         const lw = Math.max(1, Math.round(w / 34));
         ctx.fillStyle = F.lane;
@@ -804,10 +858,22 @@ function render() {
     drawRoadRows(seg, seg.p1, seg.p2, fogLv, maxY, th);
     maxY = Math.max(0, Math.ceil(seg.p2.screen.y));
   }
-  // scenery, far to near
+  // other cars (traffic + online opponents), bucketed by segment
+  const buckets = new Map();
+  for (const c of worldCars()) {
+    const rel = ((c.z - camZ) % tr.length + tr.length) % tr.length;
+    if (rel < PLAYER_Z * 0.35 || rel > (DRAW_DIST - 2) * SEG_L) continue;
+    const si = Math.floor(c.z / SEG_L) % N;
+    c.f = (c.z % SEG_L) / SEG_L;
+    if (!buckets.has(si)) buckets.set(si, []);
+    buckets.get(si).push(c);
+  }
+  // scenery and cars, far to near
   for (let n = DRAW_DIST - 1; n > 0; n--) {
     const seg = tr.segs[(base.index + n) % N];
-    if (!seg.sprites.length || seg.p1.camera.z <= CAM_DEPTH) continue;
+    if (seg.p1.camera.z <= CAM_DEPTH) continue;
+    const bk = buckets.get(seg.index);
+    if (bk) { bk.sort((a, b) => b.f - a.f); for (const c of bk) drawWorldCar(seg, c); }
     for (const s of seg.sprites) {
       const img = SPR[s.spr]; if (!img) continue;
       const sc = seg.p1.screen.scale;
@@ -821,6 +887,24 @@ function render() {
   drawPlayer(pSeg);
   drawParticles();
   if (th.weather === 'snow') drawSnow();
+}
+function drawWorldCar(seg, c) {
+  const p1 = seg.p1.screen, p2 = seg.p2.screen;
+  const sc = lerp(p1.scale, p2.scale, c.f), sx0 = lerp(p1.x, p2.x, c.f), sy = lerp(p1.y, p2.y, c.f);
+  const sp = carSprite(c.car, c.paint, c.turn || 0, !!c.brake);
+  const k = SPR_UNIT * sc * W / 2, dw = sp.w * k;
+  if (dw < 2) return;
+  const x = sx0 + sc * c.x * ROAD_W * W / 2 - dw / 2, y = sy - sp.gy * k;
+  drawClipped(sp.img, x, y, dw, sp.h * k, seg.clip);
+  if (c.name && dw > 16 && y - 8 < seg.clip) text(ctx, c.name, Math.round(x + dw / 2), Math.round(y - 8), c.col || '#ffffff', 1, 'center');
+}
+function trafficTime() { return G.state === 'countdown' ? -G.countdown : (G.state === 'race' || G.state === 'finish' || G.state === 'netres') ? G.raceTime + (G.postT || 0) : G.clock; }
+function trafficZ(c, t, L) { return ((c.z0 + c.v * t * UNITS_PER_M) % L + L) % L; }
+function worldCars() {
+  const tr = G.track, t = trafficTime(), out = [];
+  for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane, car: c.car, paint: c.paint });
+  if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) out.push(o);
+  return out;
 }
 function drawClipped(img, x, y, w, h, clipY) {
   const visH = Math.min(h, clipY - y);
@@ -886,11 +970,18 @@ function drawHUD() {
   const cells = 12, lit = Math.round(clamp((p.rpm - IDLE) / (REDLINE - IDLE), 0, 1) * cells);
   for (let i = 0; i < cells; i++) { ctx.fillStyle = i < lit ? (i >= 10 ? '#ff4040' : i >= 7 ? '#ffd23a' : '#5aff8a') : 'rgba(255,255,255,0.15)'; ctx.fillRect(W - 72 + i * 5, H - 9, 4, 3); }
   if (p.off && p.v > 3 && (G.clock * 4 | 0) % 2) text(ctx, 'OFF ROAD', W / 2, 40, '#ffb040', 1, 'center');
-  if (G.lapFlash > 0) { text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center'); }
+  if (G.lapFlash > 0) { text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center'); if (G.deltaMsg) text(ctx, G.deltaMsg, W / 2, 60, G.deltaCol, 2, 'center'); }
+  if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
   if (G.muted) text(ctx, 'MUTED', 8, H - 10, '#9aa0c0', 1);
+  drawPos();
 }
 
 const MENU_BOX = { x: 4, y: 34, w: 30, h: 11 };
+function drawPos() {
+  if (!G.online || !G.netCfg) return;
+  const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1, y = G.touch ? 49 : 34;
+  if (rows.length > 1) { panel(4, y, 52, 12); text(ctx, 'POS ' + pos + '/' + rows.length, 8, y + 3, '#ffd23a', 1); }
+}
 function drawMenuBox() { panel(MENU_BOX.x, MENU_BOX.y, MENU_BOX.w, MENU_BOX.h, 0.75); text(ctx, 'MENU', MENU_BOX.x + MENU_BOX.w / 2, MENU_BOX.y + 3, '#ffffff', 1, 'center'); }
 function drawTouchCluster() {
   const p = player;
@@ -901,7 +992,9 @@ function drawTouchCluster() {
   const lit = Math.round(clamp((p.rpm - IDLE) / (REDLINE - IDLE), 0, 1) * 12);
   for (let i = 0; i < 12; i++) { ctx.fillStyle = i < lit ? (i >= 10 ? '#ff4040' : i >= 7 ? '#ffd23a' : '#5aff8a') : 'rgba(255,255,255,0.15)'; ctx.fillRect(W / 2 - 30 + i * 5, 29, 4, 2); }
   if (p.off && p.v > 3 && (G.clock * 4 | 0) % 2) text(ctx, 'OFF ROAD', W / 2, 40, '#ffb040', 1, 'center');
-  if (G.lapFlash > 0) text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center');
+  if (G.lapFlash > 0) { text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center'); if (G.deltaMsg) text(ctx, G.deltaMsg, W / 2, 60, G.deltaCol, 2, 'center'); }
+  if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
+  drawPos();
   drawMenuBox();
 }
 
@@ -913,7 +1006,7 @@ function drawTouchCluster() {
    grip*g, so a car that runs out of grip slides wide. */
 const player = { pos: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, carScreen: null };
 function resetPlayer() {
-  Object.assign(player, { x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0 });
+  Object.assign(player, { x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0 });
   player.pos = ((4 * SEG_L - SEG_L * 0.6 - PLAYER_Z) % G.track.length + G.track.length) % G.track.length;
 }
 function engineForce(car, v, gear, thr) {
@@ -969,8 +1062,12 @@ function driveStep(dt, inp) {
   p.slide = damp(p.slide, slideT, 8, dt);
   p.slideDir = Math.sign(aLat) || p.slideDir;
   const scrub = p.slide * m * 2.2;
+  // boost pads
+  if (seg.boost !== undefined && Math.abs(p.x - seg.boost) < 0.28 && (p.boost || 0) < 1.2) { if (!(p.boost > 0)) sfxBoost(); p.boost = 1.6; }
+  let Fboost = 0;
+  if (p.boost > 0) { p.boost -= dt; Fboost = m * 5 * clamp(p.boost / 0.5, 0, 1); }
   // integrate
-  const a = (Fd - Fb - drag - rr - eb - grade - scrub) / m;
+  const a = (Fd + Fboost - Fb - drag - rr - eb - grade - scrub) / m;
   p.v = Math.max(0, p.v + a * dt);
   p.vy = damp(p.vy, aLat * 0.55, 5, dt);
   p.x += p.vy / ROAD_HALF_M * dt;
@@ -985,11 +1082,25 @@ function driveStep(dt, inp) {
     const img = SPR[s.spr], half = (s.wall ? 1.1 : 0.4) * img.width * SPR_UNIT * s.scale / ROAD_W / 2;
     if (Math.abs(p.x - s.offset) < carHalf + half) { crash(s); break; }
   }
+  // rear-ending traffic
+  const tt = trafficTime(), pz = (p.pos + PLAYER_Z) % tr.length;
+  for (const c of tr.traffic) {
+    let dz = trafficZ(c, tt, tr.length) - pz;
+    if (dz > tr.length / 2) dz -= tr.length; else if (dz < -tr.length / 2) dz += tr.length;
+    if (dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9) {
+      sfxCrash(clamp((p.v - c.v) / 25, 0.15, 0.8));
+      p.v = c.v * 0.75; p.shake = 0.7; p.vy = 0;
+      p.x += (p.x >= c.lane ? 1 : -1) * 0.12;
+      if (p.carScreen) for (let i = 0; i < 8; i++) puff(p.carScreen.x + (Math.random() - 0.5) * 24, p.carScreen.y - 30, i % 2 ? '#ffd23a' : '#ffffff', (Math.random() - 0.5) * 100, -Math.random() * 50, 0.35, 2);
+      break;
+    }
+  }
   if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 2.2);
   // smoke and dust
   if (p.carScreen && Math.random() < dt * 60) {
     const cs = p.carScreen;
     if (p.slide > 0.3 && !p.off) for (const sd of [-1, 1]) puff(cs.x + sd * (cs.hw - 4), cs.y - 2, '#e8e8ec', -sd * 6 + (Math.random() - 0.5) * 10, -8 - Math.random() * 10, 0.55, 3);
+    if (p.boost > 0) for (const sd of [-1, 1]) puff(cs.x + sd * 8, cs.y - 4, Math.random() < 0.5 ? '#ffd23a' : '#ff6a1a', (Math.random() - 0.5) * 10, 10 + Math.random() * 20, 0.25, 3);
     if (p.off && p.v > 4) puff(cs.x + (Math.random() - 0.5) * cs.hw * 2, cs.y - 1, th.road.grassD, (Math.random() - 0.5) * 30, -10 - Math.random() * 20, 0.5, 2);
   }
 }
@@ -1013,8 +1124,16 @@ function autopilot() {
   for (let k = 0; k < 70; k++) maxK = Math.max(maxK, Math.abs(tr.segs[(i0 + k) % tr.N].curve) * CURVE_K);
   const avail = car.grip * th.grip * 9.81;
   const vSafe = maxK > 0 ? Math.sqrt(avail * 0.8 / maxK) : 99;
-  const lanes = G.state === 'title' ? -0.33 : 0;
-  const need = seg.curve * CURVE_K * p.v * p.v + (lanes - p.x) * 14 - p.vy * 3;
+  const pz = (p.pos + PLAYER_Z) % tr.length, tt = trafficTime();
+  let bestLane = p.autoLane == null ? 0 : p.autoLane, bestGap = -1;
+  for (const lane of [-0.667, 0, 0.667]) {
+    let gap = 1e9;
+    for (const c of tr.traffic) if (Math.abs(c.lane - lane) < 0.2) { const dz = ((trafficZ(c, tt, tr.length) - pz) % tr.length + tr.length) % tr.length; if (dz < gap) gap = dz; }
+    if (lane === p.autoLane) gap += 1500;
+    if (gap > bestGap) { bestGap = gap; bestLane = lane; }
+  }
+  p.autoLane = bestLane;
+  const need = seg.curve * CURVE_K * p.v * p.v + (bestLane - p.x) * 14 - p.vy * 3;
   const steer = clamp(need / (avail * 1.15 * car.steer * Math.max(0.1, Math.min(1, p.v / 10))), -1, 1);
   return { steer, throttle: p.v < vSafe ? 1 : 0, brake: p.v > vSafe + 4 ? 0.6 : 0, analog: true };
 }
@@ -1070,6 +1189,7 @@ function beep(freq, dur, vol, type) {
   o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.02);
 }
 function sfxShift() { beep(180, 0.05, 0.04); }
+function sfxBoost() { beep(520, 0.08, 0.1); setTimeout(() => beep(780, 0.08, 0.1), 70); setTimeout(() => beep(1040, 0.14, 0.1), 140); }
 function sfxCrash(k) {
   if (!AU.ac) return;
   const ac = AU.ac, s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime;
@@ -1083,12 +1203,13 @@ const keys = {}, navQ = [];
 const NAV = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 addEventListener('keydown', e => {
   audioInit();
+  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') navQ.push('back'); return; }
   if (NAV[e.code] || e.code === 'KeyM' || e.code === 'KeyR') e.preventDefault();
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
   if (NAV[e.code]) navQ.push(NAV[e.code]);
   if (e.code === 'KeyM') { G.muted = !G.muted; store('dd.muted', G.muted ? '1' : '0'); }
-  if (e.code === 'KeyR' && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown')) startRace();
+  if (e.code === 'KeyR' && !G.online && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown')) startRace();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1115,22 +1236,37 @@ const G = {
 function today() {
   const d = new Date(), y = d.getFullYear(), m = d.getMonth(), dd = d.getDate();
   const day = Date.UTC(y, m, dd) / 864e5, n = day - LAUNCH_DAY;
-  return { ymd: y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0'), num: n + 1, theme: ((n % 5) + 5) % 5 };
+  const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+  const r = mulberry32(hashStr('CAR-' + ymd))();                 // the daily twist: half the days, everyone drives the same car
+  return { ymd, num: n + 1, theme: ((n % 5) + 5) % 5, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
-function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : 'FREE-' + G.freeCode; }
+function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : 'FREE-' + G.freeCode; }
 function loadTrack() {
-  G.theme = G.mode === 'daily' ? today().theme : G.freeTheme;
+  G.theme = G.mode === 'daily' ? today().theme : G.mode === 'room' ? G.netCfg.theme : G.freeTheme;
   G.track = buildTrack(trackKey(), G.theme);
-  G.laps = THEMES[G.theme].laps;
+  G.laps = G.mode === 'room' ? G.netCfg.laps : THEMES[G.theme].laps;
   resetPlayer();
 }
+function chooseRaceCar() {
+  let idx = G.carIdx;
+  if (G.mode === 'daily' && today().car >= 0) idx = today().car;
+  if (G.mode === 'room' && G.netCfg.rule >= 0) idx = G.netCfg.rule;
+  G.car = CARS[idx]; G.paint = idx === G.carIdx ? G.paint : readPaint(idx);
+}
+function garageCar() { G.car = CARS[G.carIdx]; G.paint = readPaint(G.carIdx); }
 function bestKey() { return 'dd.best.' + trackKey() + '.' + G.theme; }
 function readBest() { try { return JSON.parse(load(bestKey()) || 'null'); } catch (e) { return null; } }
 function startRace() {
+  garageCar(); chooseRaceCar();
   loadTrack();
-  G.state = 'countdown'; G.countdown = 3; G.raceTime = 0; G.raceDist = 0; G.lapTimes = []; G.lapStart = 0; G.lapFlash = 0; G.newBest = false;
+  G.state = 'countdown'; G.countdown = 3; G.deltaMsg = ''; G.postT = 0; G.raceTime = 0; G.raceDist = 0; G.lapTimes = []; G.lapStart = 0; G.lapFlash = 0; G.newBest = false;
   G.raceLen = G.laps * G.track.length + SEG_L * 0.6;
+  // split points: the checkpoint and the line on every lap
+  G.splitAt = []; G.splits = []; G.splitIdx = 0;
+  const cpD = G.track.cpZ - 3.4 * SEG_L;
+  for (let k = 0; k < G.laps; k++) G.splitAt.push(cpD + k * G.track.length, SEG_L * 0.6 + (k + 1) * G.track.length);
+  if (G.online && typeof netGridLane === 'function') player.x = netGridLane();
   G.best = readBest();
   parts.length = 0;
   beep(440, 0.12, 0.15);
@@ -1149,11 +1285,12 @@ function update(dt) {
   const st = G.state;
   if (st === 'title') {
     for (const n of nav) {
-      if (n === 'up' || n === 'left') G.menu = (G.menu + 2) % 3;
-      if (n === 'down' || n === 'right') G.menu = (G.menu + 1) % 3;
+      if (n === 'up' || n === 'left') G.menu = (G.menu + 3) % 4;
+      if (n === 'down' || n === 'right') G.menu = (G.menu + 1) % 4;
       if (n === 'ok') {
         if (G.menu === 0) { G.mode = 'daily'; startRace(); }
-        else if (G.menu === 1) { G.state = 'free'; G.freeTheme = G.mode === 'free' ? G.freeTheme : today().theme; G.mode = 'free'; loadTrack(); }
+        else if (G.menu === 1) showNet();
+        else if (G.menu === 2) { G.state = 'free'; G.freeTheme = G.mode === 'free' ? G.freeTheme : today().theme; G.mode = 'free'; loadTrack(); }
         else { G.state = 'garage'; G.garageSel = G.carIdx; }
         beep(660, 0.06, 0.1);
       }
@@ -1186,7 +1323,7 @@ function update(dt) {
     driveStep(dt, { steer: 0, throttle: 0, brake: 1, analog: false });
     player.rpm = damp(player.rpm, IDLE + inp.throttle * 5200, 6, dt); player.throttle = inp.throttle;
     if (G.countdown <= 0) { G.state = 'race'; beep(880, 0.35, 0.18); G.goFlash = 0.8; }
-    for (const n of nav) if (n === 'back') toTitle();
+    for (const n of nav) if (n === 'back') { if (G.online) netToLobby(); else toTitle(); }
   } else if (st === 'race') {
     if (G.goFlash > 0) G.goFlash -= dt;
     const before = player.travel;
@@ -1198,9 +1335,29 @@ function update(dt) {
       if (player.lap >= 1) { const lt = G.raceTime - G.lapStart; G.lapTimes.push(lt); G.lapStart = G.raceTime; if (lapNow <= G.laps) { G.lapMsg = lapNow === G.laps ? 'FINAL LAP' : 'LAP ' + lapNow; G.lapFlash = 1.6; beep(990, 0.1, 0.12); } }
       player.lap = lapNow;
     }
+    while (G.splitIdx < G.splitAt.length && G.raceDist >= G.splitAt[G.splitIdx]) {
+      const i = G.splitIdx++, t = G.raceTime;
+      G.splits.push(t);
+      if (i % 2 === 0) { G.lapMsg = 'CHECKPOINT'; G.lapFlash = 1.8; beep(1320, 0.08, 0.1); }
+      const bs = G.best && G.best.splits && G.best.splits[i];
+      G.deltaMsg = bs ? (t <= bs ? '-' : '+') + Math.abs(t - bs).toFixed(2) : fmtTime(t);
+      G.deltaCol = !bs ? '#ffffff' : t <= bs ? '#7affa8' : '#ff6a5a';
+    }
     if (G.raceDist >= G.raceLen) finishRace();
-    for (const n of nav) if (n === 'back') toTitle();
+    if (G.online) netRaceTick(dt);
+    for (const n of nav) if (n === 'back') { if (G.online) netToLobby(); else toTitle(); }
+  } else if (st === 'online') {
+    for (const n of nav) if (n === 'back') hideNet(true);
+    driveStep(dt, autopilot());
+  } else if (st === 'lobby') {
+    lobbyUpdate(nav);
+    driveStep(dt, autopilot());
+  } else if (st === 'netres') {
+    driveStep(dt, { steer: autopilot().steer, throttle: 0, brake: 0.35, analog: true });
+    G.postT += dt;
+    for (const n of nav) if (n === 'ok' || n === 'back') netToLobby();
   } else if (st === 'finish') {
+    G.postT += dt;
     driveStep(dt, { steer: autopilot().steer, throttle: 0, brake: 0.35, analog: true });
     for (const n of nav) { if (n === 'ok') startRace(); if (n === 'back') toTitle(); }
   }
@@ -1209,15 +1366,256 @@ function update(dt) {
 }
 function readPaint(idx) { const c = CARS[(idx + CARS.length) % CARS.length]; const v = load('dd.paint.' + c.id); return v == null ? c.paint : +v; }
 function finishRace() {
-  G.state = 'finish';
+  G.state = G.online ? 'netres' : 'finish';
   const total = G.raceTime;
   if (G.lapTimes.length < G.laps) G.lapTimes.push(G.raceTime - G.lapStart);
   G.newBest = !G.best || total < G.best.time;
-  if (G.newBest) { G.best = { time: total, car: G.car.name }; store(bestKey(), JSON.stringify(G.best)); }
+  if (G.newBest) { G.best = { time: total, car: G.car.name, splits: G.splits.slice() }; store(bestKey(), JSON.stringify(G.best)); }
   G.finalTime = total;
+  if (G.online) netPresence({ st: 'done', ft: Math.round(total * 1000) / 1000, d: Math.round(G.raceLen) });
   beep(660, 0.12, 0.15); setTimeout(() => beep(880, 0.12, 0.15), 130); setTimeout(() => beep(1320, 0.3, 0.15), 260);
 }
-function toTitle() { G.state = 'title'; G.mode = 'daily'; loadTrack(); }
+function toTitle() { G.state = 'title'; G.mode = 'daily'; G.online = false; garageCar(); loadTrack(); }
+
+
+/* ---------- online rooms ----------
+   Built on the artifact "room" capability. Each room code is a named room.
+   Everything travels in presence (anyone in the room may set their own):
+     n name, c car, p paint, j join time (lowest j = host), st lobby|race|done,
+     set (host's lobby settings), cfg (host's race: rid, theme, laps, rule),
+     rid (race I am in), d distance raced, x lane position, v speed, ft finish time.
+   Everything heard from others is untrusted and cleaned before use. */
+const NET = { room: null, code: '', name: '', j: 0, peers: [], seenRid: null, sendT: 0, remote: new Map(), set: { theme: 0, laps: 2, rule: -1 }, row: 0, joining: false };
+let roomPromise = null;
+function getRoom() {
+  if (!roomPromise) {
+    const c = window.claude;
+    roomPromise = (c && typeof c.use === 'function')
+      ? Promise.race([Promise.resolve(c.use('room')).catch(() => null), new Promise(r => setTimeout(() => r(null), 15000))])
+      : Promise.resolve(null);
+  }
+  return roomPromise;
+}
+const cleanName = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 8);
+const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v)) ? clamp(v, a, b) : d;
+function netPresence(patch) { if (NET.room) NET.room.presence(patch).catch(() => {}); }
+function netMsg(t) { document.getElementById('netMsg').textContent = t; }
+function showNet() {
+  G.state = 'online';
+  const el = document.getElementById('net'); el.hidden = false;
+  const nm = document.getElementById('netName');
+  nm.value = load('dd.name') || ('RACER' + (10 + Math.random() * 89 | 0));
+  netMsg('');
+  setTimeout(() => nm.focus(), 30);
+}
+function hideNet(toMenu) { document.getElementById('net').hidden = true; cvs.focus(); if (toMenu) G.state = 'title'; }
+function bindNet() {
+  const name = () => { const n = cleanName(document.getElementById('netName').value) || 'RACER'; store('dd.name', n); return n; };
+  document.getElementById('netQuick').onclick = () => netJoin('PUBLIC', name());
+  document.getElementById('netCreate').onclick = () => netJoin(randCode(), name());
+  document.getElementById('netForm').onsubmit = e => {
+    e.preventDefault();
+    const code = document.getElementById('netCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (code.length < 4) { netMsg('ROOM CODES HAVE 4 LETTERS'); return; }
+    netJoin(code, name());
+  };
+  document.getElementById('netBack').onclick = () => hideNet(true);
+}
+async function netJoin(code, name) {
+  if (NET.joining) return;
+  NET.joining = true; netMsg('CONNECTING...');
+  try {
+    const lobby = await getRoom();
+    if (!lobby) { netMsg("ONLINE ONLY WORKS IN THE CLAUDE ARTIFACT VERSION OF THE GAME. IT CAN'T CONNECT HERE."); return; }
+    if (NET.room) { const old = NET.room; NET.room = null; old.leave().catch(() => {}); }
+    let r;
+    try { r = await lobby.join('dd-' + code.toLowerCase()); }
+    catch (e) { netMsg(e && e.code === 'not_permitted' ? 'THIS VIEW CANNOT JOIN ROOMS.' : 'COULD NOT JOIN. TRY AGAIN.'); return; }
+    Object.assign(NET, { room: r, code, name, peers: r.peers(), seenRid: null, remote: new Map(), row: 0 });
+    if (NET.unsub) NET.unsub();
+    NET.unsub = r.onPeers(ch => { NET.peers = ch.peers; }, () => { G.toast = 'CONNECTION LOST'; });
+    // a late joiner never outranks the people already here as host
+    NET.j = Date.now() + 1e10;
+    netPresence({ n: name, c: G.carIdx, p: G.paint, j: NET.j, st: 'lobby', rid: null, d: 0, ft: null, cfg: null, set: null });
+    setTimeout(() => {
+      let mx = 0;
+      for (const q of NET.peers) if (!(q.isMe && q.sameTab)) mx = Math.max(mx, num(q.presence.j, 0, 1e14, 0));
+      NET.j = mx ? mx + 1 : Date.now();
+      netPresence({ j: NET.j });
+    }, 1300);
+    G.online = true; G.netCfg = null;
+    hideNet(false); G.state = 'lobby'; garageCar();
+    beep(660, 0.08, 0.1);
+  } finally { NET.joining = false; }
+}
+function netLeave() {
+  if (NET.room) { const r = NET.room; NET.room = null; r.leave().catch(() => {}); }
+  if (NET.unsub) { NET.unsub(); NET.unsub = null; }
+  NET.peers = []; G.online = false; G.netCfg = null;
+}
+function netMe(q) { return q.isMe && q.sameTab; }
+function netHost() {
+  let best = null;
+  for (const q of NET.peers) {
+    const j = num(q.presence && q.presence.j, 0, 2e14, null);
+    if (j == null) continue;
+    if (!best || j < best.j || (j === best.j && q.peer < best.q.peer)) best = { j, q };
+  }
+  return best && best.q;
+}
+function amHost() { const h = netHost(); return !!h && netMe(h); }
+function netPlayers() { return NET.peers.filter(q => q.presence && typeof q.presence.j === 'number').sort((a, b) => a.presence.j - b.presence.j || (a.peer < b.peer ? -1 : 1)); }
+function netGridLane() {
+  const list = netPlayers(), i = Math.max(0, list.findIndex(netMe));
+  return [-0.55, 0.55, 0, -0.85, 0.85, -0.3, 0.3, 0][i % 8];
+}
+function cleanCfg(c) {
+  if (!c || typeof c !== 'object') return null;
+  const rid = String(c.rid || '').replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  if (!rid) return null;
+  return { rid, theme: num(c.theme, 0, 4, 0) | 0, laps: num(c.laps, 1, 5, 2) | 0, rule: num(c.rule, -1, CARS.length - 1, -1) | 0 };
+}
+function hostSettings() {
+  const h = netHost();
+  if (!h) return NET.set;
+  if (netMe(h)) return NET.set;
+  const st = h.presence.set || {};
+  return { theme: num(st.theme, 0, 4, 0) | 0, laps: num(st.laps, 1, 5, 2) | 0, rule: num(st.rule, -1, CARS.length - 1, -1) | 0 };
+}
+function lobbyUpdate(nav) {
+  if (!NET.room) { toTitle(); return; }
+  const host = amHost(), rows = host ? 4 : 1;
+  NET.row = Math.min(NET.row, rows - 1);
+  for (const n of nav) {
+    if (n === 'back') { netLeave(); toTitle(); return; }
+    if (n === 'up') NET.row = (NET.row + rows - 1) % rows;
+    if (n === 'down') NET.row = (NET.row + 1) % rows;
+    if (n === 'left' || n === 'right') {
+      const d = n === 'left' ? -1 : 1;
+      if (NET.row === 0) { setCar(G.carIdx + d, readPaint(G.carIdx + d)); netPresence({ c: G.carIdx, p: G.paint }); }
+      else if (NET.row === 1) NET.set.theme = (NET.set.theme + d + 5) % 5;
+      else if (NET.row === 2) NET.set.laps = clamp(NET.set.laps + d, 1, 5);
+      else if (NET.row === 3) NET.set.rule = ((NET.set.rule + 1 + d) % (CARS.length + 1) + CARS.length + 1) % (CARS.length + 1) - 1;
+      beep(520, 0.04, 0.08);
+    }
+    if (n === 'ok' && host) {
+      const cfg = { rid: randCode() + (Date.now() % 1000), theme: NET.set.theme, laps: NET.set.laps, rule: NET.set.rule };
+      NET.seenRid = cfg.rid;
+      netStartRace(cfg);
+      netPresence({ cfg, st: 'race', rid: cfg.rid, d: 0, ft: null });
+      return;
+    }
+  }
+  if (host) { const sj = NET.set.theme + '|' + NET.set.laps + '|' + NET.set.rule; if (sj !== NET.sentSet) { NET.sentSet = sj; netPresence({ set: { theme: NET.set.theme, laps: NET.set.laps, rule: NET.set.rule } }); } }
+  else NET.sentSet = null;
+  // follow the host into a race that is just starting
+  const h = netHost();
+  if (h && !netMe(h)) {
+    const cfg = cleanCfg(h.presence.cfg);
+    if (cfg && h.presence.st === 'race' && cfg.rid !== NET.seenRid && num(h.presence.d, 0, 1e9, 0) < 400) {
+      NET.seenRid = cfg.rid;
+      netStartRace(cfg);
+      netPresence({ st: 'race', rid: cfg.rid, d: 0, ft: null });
+      return;
+    }
+  }
+  // preview the track the host picked
+  const th = hostSettings().theme;
+  if (th !== G.theme) { G.freeTheme = th; G.mode = 'free'; loadTrack(); }
+}
+function netStartRace(cfg) {
+  G.netCfg = cfg; G.mode = 'room'; NET.remote = new Map();
+  startRace();
+}
+function netRaceTick(dt) {
+  NET.sendT -= dt;
+  if (NET.sendT > 0) return;
+  NET.sendT = 1 / 12;
+  netPresence({ st: 'race', rid: G.netCfg.rid, d: Math.round(G.raceDist), x: Math.round(player.x * 100) / 100, v: Math.round(player.v * 10) / 10, c: G.carIdx, p: G.paint, car: CARS.indexOf(G.car) });
+}
+function netToLobby() {
+  G.state = 'lobby'; G.mode = 'free';
+  netPresence({ st: 'lobby', cfg: null });
+  garageCar(); loadTrack();
+}
+/* other racers in my race, smoothed between presence updates */
+function netOpponents() {
+  if (!G.netCfg) return [];
+  const out = [], now = performance.now(), tr = G.track;
+  for (const q of NET.peers) {
+    if (netMe(q)) continue;
+    const pr = q.presence || {};
+    if (pr.rid !== G.netCfg.rid || (pr.st !== 'race' && pr.st !== 'done')) continue;   // gone back to the lobby: off the road
+    let r = NET.remote.get(q.peer);
+    if (!r || r.pr !== pr) { r = { pr, at: now, d: num(pr.d, 0, 1e9, 0), x: num(pr.x, -3, 3, 0), v: num(pr.v, 0, 120, 0) }; NET.remote.set(q.peer, r); }
+    const d = r.d + (pr.st === 'race' ? r.v * UNITS_PER_M * Math.min(0.4, (now - r.at) / 1000) : 0);
+    const ci = num(pr.car, 0, CARS.length - 1, num(pr.c, 0, CARS.length - 1, 0)) | 0;
+    out.push({ z: ((3.4 * SEG_L + d) % tr.length + tr.length) % tr.length, x: r.x, car: CARS[ci], paint: num(pr.p, 0, PAINTS.length - 1, 0) | 0, name: cleanName(pr.n) || 'RACER', col: '#9ad8ff', d });
+  }
+  return out;
+}
+function netStandings() {
+  if (!G.netCfg) return [];
+  const rows = [];
+  for (const q of NET.peers) {
+    const pr = q.presence || {};
+    if (pr.rid !== G.netCfg.rid) continue;
+    const me = netMe(q);
+    rows.push({ name: cleanName(pr.n) || 'RACER', me, car: CARS[num(pr.car, 0, CARS.length - 1, num(pr.c, 0, 5, 0)) | 0].name,
+      done: me ? G.state === 'netres' : typeof pr.ft === 'number', ft: me ? G.finalTime : num(pr.ft, 0, 1e5, null), d: me ? G.raceDist : num(pr.d, 0, 1e9, 0), left: pr.st === 'lobby' && typeof pr.ft !== 'number' });
+  }
+  rows.sort((a, b) => (b.done - a.done) || (a.done ? a.ft - b.ft : b.d - a.d));
+  return rows;
+}
+function drawLobby() {
+  ctx.fillStyle = 'rgba(8,6,18,0.8)'; ctx.fillRect(0, 0, W, H);
+  const pub = NET.code === 'PUBLIC';
+  text(ctx, pub ? 'QUICK RACE ROOM' : 'ROOM ' + NET.code, W / 2, 5, '#ffd23a', 2, 'center');
+  text(ctx, pub ? 'ANYONE WHO PICKS QUICK RACE LANDS HERE' : 'FRIENDS JOIN WITH CODE ' + NET.code, W / 2, 19, '#9ad8ff', 1, 'center');
+  const list = netPlayers(), h = netHost();
+  panel(6, 30, 150, 116);
+  text(ctx, 'RACERS ' + list.length, 12, 34, '#9aa0c0', 1);
+  list.slice(0, 9).forEach((q, i) => {
+    const pr = q.presence, y = 44 + i * 11, me = netMe(q);
+    const st = pr.st === 'race' ? 'RACING' : pr.st === 'done' ? 'DONE' : '';
+    text(ctx, (cleanName(pr.n) || 'RACER') + (me ? ' (YOU)' : ''), 12, y, me ? '#7affa8' : '#ffffff', 1);
+    text(ctx, q === h ? 'HOST' : st, 150, y, q === h ? '#ffd23a' : '#9aa0c0', 1, 'right');
+    text(ctx, CARS[num(pr.c, 0, CARS.length - 1, 0) | 0].name, 104, y, '#c8c8e8', 1, 'right');
+  });
+  if (list.length > 9) text(ctx, '+' + (list.length - 9) + ' MORE', 12, 143, '#9aa0c0', 1);
+  const host = amHost(), set = hostSettings();
+  panel(164, 30, 150, 116);
+  text(ctx, host ? 'YOU ARE THE HOST' : 'RACE SETTINGS', 170, 34, host ? '#ffd23a' : '#9aa0c0', 1);
+  const rows = [['MY CAR', CARS[G.carIdx].name], ['TRACK', THEMES[set.theme].name], ['LAPS', String(set.laps)], ['CARS', set.rule < 0 ? 'OWN CHOICE' : 'ALL ' + CARS[set.rule].name]];
+  rows.forEach(([k, v], i) => {
+    const y = 48 + i * 18, sel = NET.row === i && (host || i === 0);
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(166, y - 3, 146, 16); }
+    text(ctx, k, 170, y, '#9aa0c0', 1);
+    text(ctx, (sel ? '< ' : '') + v + (sel ? ' >' : ''), 170, y + 7, '#ffffff', 1);
+  });
+  if (set.rule >= 0) text(ctx, 'HOST PICKED THE CAR', 170, 124, '#ffb040', 1);
+  const busy = h && !netMe(h) && h.presence.st === 'race' && num(h.presence.d, 0, 1e9, 0) >= 400;
+  const msg = host ? 'ENTER: START THE RACE' : busy ? 'RACE IN PROGRESS. YOU JOIN THE NEXT ONE' : 'WAITING FOR THE HOST TO START';
+  if (host || (G.clock * 2 | 0) % 2 === 0) text(ctx, msg, W / 2, 152, host ? '#7affa8' : '#ffffff', 1, 'center');
+  text(ctx, (host ? 'UP/DN ROW  <> CHANGE  ' : '<> CHANGE CAR  ') + 'ESC: LEAVE', W / 2, 164, '#9aa0c0', 1, 'center');
+  if (G.toast) text(ctx, G.toast, W / 2, 172, '#ff6a5a', 1, 'center');
+}
+function drawNetResults() {
+  const rows = netStandings();
+  panel(W / 2 - 110, 22, 220, 132, 0.86);
+  text(ctx, 'RACE RESULTS', W / 2, 28, '#ffd23a', 2, 'center');
+  rows.slice(0, 9).forEach((r, i) => {
+    const y = 46 + i * 10, col = r.me ? '#7affa8' : '#ffffff';
+    text(ctx, (i + 1) + '.', W / 2 - 100, y, col, 1);
+    text(ctx, r.name, W / 2 - 88, y, col, 1);
+    text(ctx, r.car, W / 2 + 30, y, '#c8c8e8', 1, 'right');
+    const lap = Math.min(G.laps, 1 + Math.floor(Math.max(0, r.d - SEG_L * 0.6) / G.track.length));
+    text(ctx, r.done && r.ft != null ? fmtTime(r.ft) : r.left ? 'LEFT' : 'LAP ' + lap + '/' + G.laps, W / 2 + 100, y, r.done ? col : '#9aa0c0', 1, 'right');
+  });
+  const all = rows.length && rows.every(r => r.done || r.left);
+  text(ctx, all ? 'EVERYONE IS IN' : 'WAITING FOR OTHERS TO FINISH', W / 2, 138, '#9ad8ff', 1, 'center');
+  text(ctx, 'ENTER: BACK TO THE LOBBY', W / 2, 146, '#ffffff', 1, 'center');
+}
 
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
@@ -1227,21 +1625,22 @@ function drawLogo(cx, y, sc) {
 }
 function drawTitle() {
   const t = today();
-  panel(0, 0, W, 62, 0.55);
-  drawLogo(W / 2, 8, 5);
-  text(ctx, "TODAY'S TRACK #" + t.num + ': ' + THEMES[t.theme].name, W / 2, 40, '#ffffff', 1, 'center');
-  text(ctx, THEMES[t.theme].blurb, W / 2, 49, '#9ad8ff', 1, 'center');
-  const items = ['DAILY RACE', 'FREE RUN', 'GARAGE'];
-  panel(W / 2 - 62, 68, 124, 44);
+  panel(0, 0, W, 64, 0.55);
+  drawLogo(W / 2, 6, 5);
+  text(ctx, "TODAY'S TRACK #" + t.num + ': ' + THEMES[t.theme].name, W / 2, 36, '#ffffff', 1, 'center');
+  text(ctx, THEMES[t.theme].blurb, W / 2, 45, '#9ad8ff', 1, 'center');
+  text(ctx, t.car >= 0 ? "TODAY'S CAR: " + CARS[t.car].name + ' (EVERYONE DRIVES IT)' : "TODAY'S CAR: ANY. PICK YOURS", W / 2, 54, '#ffd23a', 1, 'center');
+  const items = ['DAILY RACE', 'ONLINE RACE', 'FREE RUN', 'GARAGE'];
+  panel(W / 2 - 62, 68, 124, 52);
   items.forEach((s, i) => {
-    const sel = G.menu === i, y = 73 + i * 13;
+    const sel = G.menu === i, y = 72 + i * 12;
     if (sel) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - 58, y - 2, 116, 10); }
     text(ctx, (sel ? '> ' : '') + s + (sel ? ' <' : ''), W / 2, y, sel ? '#1a0c24' : '#e8e8f8', 1, 'center', sel ? null : undefined);
   });
   const best = (() => { try { return JSON.parse(load('dd.best.DAILY-' + t.ymd + '.' + t.theme) || 'null'); } catch (e) { return null; } })();
-  panel(W / 2 - 80, 116, 160, 12, 0.6);
-  text(ctx, 'CAR: ' + G.car.name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, 119, '#c8c8e8', 1, 'center');
-  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, 'ENTER TO SELECT  M: SOUND', W / 2, H - 46, '#ffffff', 1, 'center');
+  panel(W / 2 - 80, 123, 160, 12, 0.6);
+  text(ctx, 'CAR: ' + CARS[G.carIdx].name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, 126, '#c8c8e8', 1, 'center');
+  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, 'ENTER TO SELECT  M: SOUND', W / 2, 140, '#ffffff', 1, 'center');
 }
 function drawFree() {
   panel(0, 0, W, 50, 0.6);
@@ -1306,6 +1705,8 @@ function frameDraw() {
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
+  else if (st === 'lobby') { drawLobby(); if (G.touch) drawMenuBox(); }
+  else if (st === 'netres') { drawHUD(); drawNetResults(); }
 }
 
 /* ---------- boot + main loop ---------- */
@@ -1336,12 +1737,13 @@ function boot() {
     G.touch = true;
     bindTouch('tLeft', 'left', 'left'); bindTouch('tRight', 'right', 'right'); bindTouch('tGas', 'gas', 'ok'); bindTouch('tBrake', 'brake', 'down');
   }
+  bindNet();
   fitCanvas(); cvs.focus();
   cvs.addEventListener('pointerdown', e => {
     audioInit(); cvs.focus();
     if (!G.touch) return;
     const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, b = MENU_BOX;
-    if (G.state !== 'title' && G.state !== 'garage' && x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4) navQ.push('back');
+    if (G.state !== 'title' && G.state !== 'garage' && G.state !== 'online' && x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4) navQ.push('back');
   });
   requestAnimationFrame(frame);
 }

@@ -16,7 +16,7 @@ An 8-bit racer with the camera behind the car. Every day there is a new track, a
 
 Phones and tablets get on-screen buttons. The speedometer moves to the top of the screen so the buttons don't cover it.
 
-## What's in this build (steps 1–4 of the plan)
+## What's in this build
 
 1. **Camera behind the car.** It's a pseudo-3D road drawn row by row onto a 320×180 canvas and scaled up with crisp pixels. Hills, curves, fog and three layers of scrolling background are included. It's plain 2D canvas, so it runs smoothly on an older laptop.
 2. **Driving physics.** The drivetrain comes from *Midnight Metro*: gear ratios, torque curve, 7,400 rpm redline, auto-shift points, aero drag `0.408·k·v²`, rolling resistance, engine braking and the way the steering eases in and out. For cornering, each bend asks for `κ·v²` of sideways grip and the tyres can give at most `grip·g`. A car that runs out of grip slides wide and loses speed. Running off the road and hitting scenery slow you down.
@@ -54,11 +54,28 @@ A race is 2 laps, roughly 60–90 seconds. Your best time for each track is save
 - `?state=race&auto=1` lets the autopilot drive.
 - `?touch=1` forces the touch controls on.
 
+## Race rules (step 5)
+
+- **Traffic.** Slower cars drive in the three lanes; Neon City has the most. Where each car is depends only on the track and the race clock, so every player meets the same traffic. Running into the back of one costs speed.
+- **Checkpoint and splits.** Each lap has a checkpoint gantry halfway round. At the checkpoint and the line, the game shows your time against your best run on that track, in green when you're ahead and red when you're behind.
+- **Boost pads.** Each lap has 4 glowing lane pads on gentle stretches. They give about 1.5 seconds of extra push.
+- **Daily car.** On about half of all days, everyone drives the same car in the daily race. The title screen says which.
+
+## Online rooms
+
+Online racing uses the **room** feature of Claude artifacts. It only connects in the Claude artifact version of the game, not when you open the file straight from GitHub.
+
+1. Pick **ONLINE RACE**, then type a name.
+2. **CREATE A ROOM** to get a 4-letter code to share with friends, **JOIN** with a friend's code, or **QUICK RACE** to land in a public room.
+3. Whoever has been in the room longest is the host. The host picks the track theme, the number of laps (1 to 5), and whether everyone chooses their own car or drives the same one, then presses Enter to start.
+4. Everyone in the lobby gets the same 3-2-1 countdown on the same track, generated from the room code and race id, and sees the others' cars with name tags plus a live **POS** counter.
+5. The results table fills in as people finish. Press Enter to go back to the lobby, where the host can start a rematch. Anyone who arrives mid-race joins the next one.
+
+How it works: each player shares a small status (name, car, distance raced, lane, speed and finish time) about 12 times a second, and the game smooths other cars between updates. Cars pass through each other; there are no collisions between players yet. Your friends need access to the artifact to join, so share it with them from its page on claude.ai.
+
 ## Next steps
 
-5. Race rules: traffic, checkpoints and a "daily car" twist
 6. Chiptune music
 7. Results card you can share, streaks, and a countdown to the next track
 8. Garage progression: coins, unlocks and upgrades
-9. Online rooms: a room code becomes the track seed, and each player broadcasts their position
 10. Daily leaderboard and the day's best run as a ghost car
