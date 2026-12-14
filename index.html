@@ -6,7 +6,7 @@
 <title>Daily Dash</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Pick one of six pixel-art cars and race two laps of a new seeded track every day, rotating through snowy, desert, sunset coast, forest and neon city themes. Dodge traffic, hit boost pads and beat your checkpoint splits, or create an online room with a 4-letter code and race friends live. Also has a free-run mode and a garage with car stats and paint colours.">
+<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Pick one of six pixel-art cars and race two laps of a new seeded track every day, rotating through snowy, desert, sunset coast, forest and neon city themes. Dodge traffic, hit boost pads and beat your checkpoint splits, race your own ghost, keep a daily streak and copy an emoji result to share, or create an online room with a 4-letter code and race friends live. Also has a free-run mode and a garage with car stats and paint colours.">
 <style>
   html, body { margin: 0; height: 100%; background: #07060d; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -23,23 +23,24 @@
   #tRight { left: 100px; bottom: 18px; }
   #tBrake { right: 100px; bottom: 18px; }
   #tGas   { right: 14px;  bottom: 18px; height: 110px !important; }
-  #net { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(7,6,13,0.6); font-family: 'Press Start 2P', monospace; color: #fff; }
-  #net[hidden] { display: none; }
-  #net .box { width: min(440px, 100%); background: #15112a; border: 4px solid #ffd23a; box-shadow: 0 0 0 4px #1a0c24, 8px 8px 0 #000; padding: 18px; display: grid; gap: 12px; box-sizing: border-box; }
-  #net h1 { margin: 0; font-size: 18px; color: #ffd23a; text-shadow: 3px 3px 0 #c0381e; font-weight: 400; }
-  #net label { display: grid; gap: 6px; font-size: 10px; color: #9aa0c0; }
-  #net input { font: 16px 'Press Start 2P', monospace; padding: 10px; background: #07060d; color: #fff; border: 3px solid #4a4470; text-transform: uppercase; min-height: 44px; box-sizing: border-box; width: 100%; min-width: 0; }
-  #net button { font: 11px 'Press Start 2P', monospace; min-height: 44px; padding: 10px; background: #2a2450; color: #fff; border: 3px solid #6a62a8; cursor: pointer; }
-  #net button:hover { background: #3a3470; }
-  #net button.go { background: #ffd23a; color: #1a0c24; border-color: #fff2a0; }
-  #net input:focus-visible, #net button:focus-visible { outline: 3px solid #7affa8; outline-offset: 2px; }
-  #net .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  #net p { margin: 0; font-size: 9px; line-height: 1.7; color: #9ad8ff; min-height: 1.7em; }
+  .ovl { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(7,6,13,0.6); font-family: 'Press Start 2P', monospace; color: #fff; }
+  .ovl[hidden] { display: none; }
+  .ovl .box { width: min(440px, 100%); background: #15112a; border: 4px solid #ffd23a; box-shadow: 0 0 0 4px #1a0c24, 8px 8px 0 #000; padding: 18px; display: grid; gap: 12px; box-sizing: border-box; }
+  .ovl h1 { margin: 0; font-size: 18px; color: #ffd23a; text-shadow: 3px 3px 0 #c0381e; font-weight: 400; }
+  .ovl label { display: grid; gap: 6px; font-size: 10px; color: #9aa0c0; }
+  .ovl input { font: 16px 'Press Start 2P', monospace; padding: 10px; background: #07060d; color: #fff; border: 3px solid #4a4470; text-transform: uppercase; min-height: 44px; box-sizing: border-box; width: 100%; min-width: 0; }
+  .ovl button { font: 11px 'Press Start 2P', monospace; min-height: 44px; padding: 10px; background: #2a2450; color: #fff; border: 3px solid #6a62a8; cursor: pointer; }
+  .ovl button:hover { background: #3a3470; }
+  .ovl button.go { background: #ffd23a; color: #1a0c24; border-color: #fff2a0; }
+  .ovl input:focus-visible, .ovl button:focus-visible { outline: 3px solid #7affa8; outline-offset: 2px; }
+  .ovl .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .ovl p { margin: 0; font-size: 9px; line-height: 1.7; color: #9ad8ff; min-height: 1.7em; }
+  .ovl textarea { font: 14px/1.5 ui-monospace, Menlo, monospace; padding: 10px; background: #07060d; color: #fff; border: 3px solid #4a4470; resize: none; -webkit-user-select: text; user-select: text; width: 100%; box-sizing: border-box; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="320" height="180" tabindex="0" aria-label="Daily Dash racing game"></canvas>
-<div id="net" hidden>
+<div id="net" class="ovl" hidden>
   <form class="box" id="netForm" autocomplete="off">
     <h1>ONLINE RACE</h1>
     <label>YOUR NAME <input id="netName" maxlength="8" spellcheck="false"></label>
@@ -51,6 +52,15 @@
     <p id="netMsg"></p>
     <button type="button" id="netBack">BACK</button>
   </form>
+</div>
+<div id="shareBox" class="ovl" hidden>
+  <div class="box">
+    <h1>YOUR RESULT</h1>
+    <p>COPY THIS AND PASTE IT INTO A CHAT</p>
+    <textarea id="shareTxt" rows="5" readonly aria-label="Your result to copy"></textarea>
+    <button type="button" class="go" id="shareCopy">COPY</button>
+    <button type="button" id="shareClose">CLOSE</button>
+  </div>
 </div>
 <div id="touch" hidden>
   <button id="tLeft" type="button" aria-label="Steer left">&#9664;</button>
@@ -884,6 +894,7 @@ function render() {
     }
   }
   // player car
+  drawSpeedLines();
   drawPlayer(pSeg);
   drawParticles();
   if (th.weather === 'snow') drawSnow();
@@ -895,14 +906,18 @@ function drawWorldCar(seg, c) {
   const k = SPR_UNIT * sc * W / 2, dw = sp.w * k;
   if (dw < 2) return;
   const x = sx0 + sc * c.x * ROAD_W * W / 2 - dw / 2, y = sy - sp.gy * k;
+  if (c.ghost) ctx.globalAlpha = 0.5;
   drawClipped(sp.img, x, y, dw, sp.h * k, seg.clip);
   if (c.name && dw > 16 && y - 8 < seg.clip) text(ctx, c.name, Math.round(x + dw / 2), Math.round(y - 8), c.col || '#ffffff', 1, 'center');
+  ctx.globalAlpha = 1;
 }
-function trafficTime() { return G.state === 'countdown' ? -G.countdown : (G.state === 'race' || G.state === 'finish' || G.state === 'netres') ? G.raceTime + (G.postT || 0) : G.clock; }
+function raceState() { return G.state === 'paused' ? G.pauseFrom : G.state; }
+function trafficTime() { const st = raceState(); return st === 'countdown' ? -G.countdown : (st === 'race' || st === 'finish' || st === 'netres') ? G.raceTime + (G.postT || 0) : G.clock; }
 function trafficZ(c, t, L) { return ((c.z0 + c.v * t * UNITS_PER_M) % L + L) % L; }
 function worldCars() {
   const tr = G.track, t = trafficTime(), out = [];
   for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane, car: c.car, paint: c.paint });
+  const gh = ghostCar(); if (gh) out.push(gh);
   if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) out.push(o);
   return out;
 }
@@ -972,6 +987,7 @@ function drawHUD() {
   if (p.off && p.v > 3 && (G.clock * 4 | 0) % 2) text(ctx, 'OFF ROAD', W / 2, 40, '#ffb040', 1, 'center');
   if (G.lapFlash > 0) { text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center'); if (G.deltaMsg) text(ctx, G.deltaMsg, W / 2, 60, G.deltaCol, 2, 'center'); }
   if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
+  if (G.nmFlash > 0) text(ctx, 'CLOSE!' + (G.nmCombo > 1 ? ' X' + G.nmCombo : ''), W / 2, 88, (G.clock * 10 | 0) % 2 ? '#5af0ff' : '#ffffff', 2, 'center');
   if (G.muted) text(ctx, 'MUTED', 8, H - 10, '#9aa0c0', 1);
   drawPos();
 }
@@ -994,6 +1010,7 @@ function drawTouchCluster() {
   if (p.off && p.v > 3 && (G.clock * 4 | 0) % 2) text(ctx, 'OFF ROAD', W / 2, 40, '#ffb040', 1, 'center');
   if (G.lapFlash > 0) { text(ctx, G.lapMsg, W / 2, 46, '#ffffff', 2, 'center'); if (G.deltaMsg) text(ctx, G.deltaMsg, W / 2, 60, G.deltaCol, 2, 'center'); }
   if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
+  if (G.nmFlash > 0) text(ctx, 'CLOSE!' + (G.nmCombo > 1 ? ' X' + G.nmCombo : ''), W / 2, 88, (G.clock * 10 | 0) % 2 ? '#5af0ff' : '#ffffff', 2, 'center');
   drawPos();
   drawMenuBox();
 }
@@ -1084,15 +1101,19 @@ function driveStep(dt, inp) {
   }
   // rear-ending traffic
   const tt = trafficTime(), pz = (p.pos + PLAYER_Z) % tr.length;
+  let hit = false;
   for (const c of tr.traffic) {
     let dz = trafficZ(c, tt, tr.length) - pz;
     if (dz > tr.length / 2) dz -= tr.length; else if (dz < -tr.length / 2) dz += tr.length;
-    if (dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9) {
+    const pd = c.pd; c.pd = dz;
+    // near miss: we just went past it, closer than a normal lane change but without touching
+    if (!hit && G.state === 'race' && pd > 0 && dz <= 0 && dz > -800 && Math.abs(p.x - c.lane) < 0.54 && Math.abs(p.x - c.lane) >= 0.4) nearMiss();
+    if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9) {
+      hit = true;
       sfxCrash(clamp((p.v - c.v) / 25, 0.15, 0.8));
       p.v = c.v * 0.75; p.shake = 0.7; p.vy = 0;
       p.x += (p.x >= c.lane ? 1 : -1) * 0.12;
       if (p.carScreen) for (let i = 0; i < 8; i++) puff(p.carScreen.x + (Math.random() - 0.5) * 24, p.carScreen.y - 30, i % 2 ? '#ffd23a' : '#ffffff', (Math.random() - 0.5) * 100, -Math.random() * 50, 0.35, 2);
-      break;
     }
   }
   if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 2.2);
@@ -1162,6 +1183,10 @@ function audioInit() {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     const master = ac.createGain(); master.gain.value = G.muted ? 0 : 0.5; master.connect(ac.destination);
+    const musicG = ac.createGain(); musicG.gain.value = 0; musicG.connect(master);
+    const re = new Float32Array(48), im = new Float32Array(48);          // 25% pulse wave, the classic NES lead
+    for (let n = 1; n < 48; n++) re[n] = 2 * Math.sin(n * Math.PI * 0.25) / (n * Math.PI);
+    const pulse = ac.createPeriodicWave(re, im);
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(master);
     const eg = ac.createGain(); eg.gain.value = 0; eg.connect(lp);
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(); o1.type = 'square'; o2.type = 'square';
@@ -1169,7 +1194,7 @@ function audioInit() {
     const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const mkNoise = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1; const gg = ac.createGain(); gg.gain.value = 0; s.connect(fl); fl.connect(gg); gg.connect(master); s.start(); return gg; };
-    Object.assign(AU, { ac, master, eg, o1, o2, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1) });
+    Object.assign(AU, { ac, master, musicG, pulse, eg, o1, o2, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1) });
   } catch (e) { AU.ac = null; }
 }
 function audioUpdate() {
@@ -1181,6 +1206,9 @@ function audioUpdate() {
   AU.skid.gain.setTargetAtTime(racing && !p.off ? p.slide * 0.18 : 0, t, 0.05);
   AU.rumble.gain.setTargetAtTime(racing && p.off ? clamp(p.v / 30, 0, 1) * 0.35 : 0, t, 0.05);
   AU.master.gain.setTargetAtTime(G.muted ? 0 : 0.5, t, 0.02);
+  const mv = G.musicOff ? 0 : G.state === 'paused' ? 0.06 : (G.state === 'race' || G.state === 'countdown') ? 0.17 : 0.24;
+  AU.musicG.gain.setTargetAtTime(mv, t, 0.15);
+  musicTick();
 }
 function beep(freq, dur, vol, type) {
   if (!AU.ac) return;
@@ -1203,16 +1231,23 @@ const keys = {}, navQ = [];
 const NAV = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 addEventListener('keydown', e => {
   audioInit();
-  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') navQ.push('back'); return; }
-  if (NAV[e.code] || e.code === 'KeyM' || e.code === 'KeyR') e.preventDefault();
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON')) {
+    if (e.code === 'Escape') { if (!document.getElementById('shareBox').hidden) closeShare(); else navQ.push('back'); }
+    return;
+  }
+  if (NAV[e.code] || e.code === 'KeyM' || e.code === 'KeyR' || e.code === 'KeyP') e.preventDefault();
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
   if (NAV[e.code]) navQ.push(NAV[e.code]);
-  if (e.code === 'KeyM') { G.muted = !G.muted; store('dd.muted', G.muted ? '1' : '0'); }
-  if (e.code === 'KeyR' && !G.online && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown')) startRace();
+  if (e.code === 'KeyM') { setSound((G.snd + 1) % 3); note(['SOUND ON', 'MUSIC OFF', 'MUTED'][G.snd]); }
+  if (e.code === 'KeyG') { G.ghostOn = !G.ghostOn; store('dd.ghostOn', G.ghostOn ? '1' : '0'); note(G.ghostOn ? 'GHOST ON' : 'GHOST OFF'); }
+  if (e.code === 'KeyP') navQ.push('pause');
+  if (e.code === 'KeyC' && (G.state === 'finish' || G.state === 'netres')) copyResult();       // inside the key press, so the clipboard allows it
+  if (e.code === 'KeyR' && !G.online && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown' || G.state === 'paused')) startRace();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!G.online) pauseGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !G.online) pauseGame(); });
 const touch = { left: false, right: false, gas: false, brake: false };
 function bindTouch(id, field, nav) {
   const el = document.getElementById(id);
@@ -1230,7 +1265,7 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 /* ---------- game states ---------- */
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, freeTheme: 0, freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, freeTheme: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -1245,6 +1280,7 @@ function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mod
 function loadTrack() {
   G.theme = G.mode === 'daily' ? today().theme : G.mode === 'room' ? G.netCfg.theme : G.freeTheme;
   G.track = buildTrack(trackKey(), G.theme);
+  G.trackDay = G.mode === 'daily' ? today().ymd : null;
   G.laps = G.mode === 'room' ? G.netCfg.laps : THEMES[G.theme].laps;
   resetPlayer();
 }
@@ -1268,6 +1304,10 @@ function startRace() {
   for (let k = 0; k < G.laps; k++) G.splitAt.push(cpD + k * G.track.length, SEG_L * 0.6 + (k + 1) * G.track.length);
   if (G.online && typeof netGridLane === 'function') player.x = netGridLane();
   G.best = readBest();
+  G.ghost = G.online ? null : readGhost();
+  G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
+  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0;
+  for (const c of G.track.traffic) c.pd = undefined;
   parts.length = 0;
   beep(440, 0.12, 0.15);
 }
@@ -1281,6 +1321,10 @@ function update(dt) {
   G.clock += dt;
   const nav = navQ.splice(0);
   if (G.lapFlash > 0) G.lapFlash -= dt;
+  if (G.noteT > 0) G.noteT -= dt;
+  if (G.copyT > 0) G.copyT -= dt;
+  if (G.nmT > 0) G.nmT -= dt;
+  if (G.nmFlash > 0) G.nmFlash -= dt;
   if (player.crashT > 0) player.crashT -= dt;
   const st = G.state;
   if (st === 'title') {
@@ -1323,13 +1367,14 @@ function update(dt) {
     driveStep(dt, { steer: 0, throttle: 0, brake: 1, analog: false });
     player.rpm = damp(player.rpm, IDLE + inp.throttle * 5200, 6, dt); player.throttle = inp.throttle;
     if (G.countdown <= 0) { G.state = 'race'; beep(880, 0.35, 0.18); G.goFlash = 0.8; }
-    for (const n of nav) if (n === 'back') { if (G.online) netToLobby(); else toTitle(); }
+    for (const n of nav) if (n === 'back' || n === 'pause') { if (!G.online) pauseGame(); else if (n === 'back') netToLobby(); }
   } else if (st === 'race') {
     if (G.goFlash > 0) G.goFlash -= dt;
     const before = player.travel;
     driveStep(dt, G.auto ? autopilot() : readDrive());
     G.raceTime += dt;
     G.raceDist += player.travel - before;
+    if (!G.online) { G.recT -= dt; if (G.recT <= 1e-9) { G.recT += 0.1; G.rec.d.push(Math.round(G.raceDist)); G.rec.x.push(Math.round(player.x * 100) / 100); } }
     const lapNow = Math.floor((G.raceDist - SEG_L * 0.6) / G.track.length) + 1;
     if (lapNow > player.lap) {
       if (player.lap >= 1) { const lt = G.raceTime - G.lapStart; G.lapTimes.push(lt); G.lapStart = G.raceTime; if (lapNow <= G.laps) { G.lapMsg = lapNow === G.laps ? 'FINAL LAP' : 'LAP ' + lapNow; G.lapFlash = 1.6; beep(990, 0.1, 0.12); } }
@@ -1345,7 +1390,14 @@ function update(dt) {
     }
     if (G.raceDist >= G.raceLen) finishRace();
     if (G.online) netRaceTick(dt);
-    for (const n of nav) if (n === 'back') { if (G.online) netToLobby(); else toTitle(); }
+    for (const n of nav) if (n === 'back' || n === 'pause') { if (!G.online) pauseGame(); else if (n === 'back') netToLobby(); }
+  } else if (st === 'paused') {
+    for (const n of nav) {
+      if (n === 'up') G.pauseSel = (G.pauseSel + 2) % 3;
+      if (n === 'down') G.pauseSel = (G.pauseSel + 1) % 3;
+      if (n === 'back' || n === 'pause') { G.state = G.pauseFrom; break; }
+      if (n === 'ok') { if (G.pauseSel === 0) G.state = G.pauseFrom; else if (G.pauseSel === 1) startRace(); else toTitle(); break; }
+    }
   } else if (st === 'online') {
     for (const n of nav) if (n === 'back') hideNet(true);
     driveStep(dt, autopilot());
@@ -1361,7 +1413,9 @@ function update(dt) {
     driveStep(dt, { steer: autopilot().steer, throttle: 0, brake: 0.35, analog: true });
     for (const n of nav) { if (n === 'ok') startRace(); if (n === 'back') toTitle(); }
   }
+  if (G.state === 'title' && G.trackDay && G.trackDay !== today().ymd) { G.mode = 'daily'; loadTrack(); }   // midnight passed: show the new track
   updateParticles(dt);
+  updateStreaks(dt);
   if (THEMES[G.theme].weather === 'snow') updateSnow(dt);
 }
 function readPaint(idx) { const c = CARS[(idx + CARS.length) % CARS.length]; const v = load('dd.paint.' + c.id); return v == null ? c.paint : +v; }
@@ -1369,9 +1423,14 @@ function finishRace() {
   G.state = G.online ? 'netres' : 'finish';
   const total = G.raceTime;
   if (G.lapTimes.length < G.laps) G.lapTimes.push(G.raceTime - G.lapStart);
+  const prev = G.best && G.best.splits;
+  G.squares = G.splits.map((t, i) => !prev || typeof prev[i] !== 'number' ? 0 : t <= prev[i] ? 1 : 2);   // 0 none, 1 faster, 2 slower
+  G.hadBest = !!G.best;
   G.newBest = !G.best || total < G.best.time;
   if (G.newBest) { G.best = { time: total, car: G.car.name, splits: G.splits.slice() }; store(bestKey(), JSON.stringify(G.best)); }
   G.finalTime = total;
+  if (!G.online && G.newBest) { G.rec.d.push(Math.round(G.raceLen)); G.rec.x.push(Math.round(player.x * 100) / 100); saveGhost(); }
+  if (G.mode === 'daily' && !G.online) bumpStreak();
   if (G.online) netPresence({ st: 'done', ft: Math.round(total * 1000) / 1000, d: Math.round(G.raceLen) });
   beep(660, 0.12, 0.15); setTimeout(() => beep(880, 0.12, 0.15), 130); setTimeout(() => beep(1320, 0.3, 0.15), 260);
 }
@@ -1602,9 +1661,9 @@ function drawLobby() {
 }
 function drawNetResults() {
   const rows = netStandings();
-  panel(W / 2 - 110, 22, 220, 132, 0.86);
+  panel(W / 2 - 110, 22, 220, 136, 0.86);
   text(ctx, 'RACE RESULTS', W / 2, 28, '#ffd23a', 2, 'center');
-  rows.slice(0, 9).forEach((r, i) => {
+  rows.slice(0, 8).forEach((r, i) => {
     const y = 46 + i * 10, col = r.me ? '#7affa8' : '#ffffff';
     text(ctx, (i + 1) + '.', W / 2 - 100, y, col, 1);
     text(ctx, r.name, W / 2 - 88, y, col, 1);
@@ -1613,8 +1672,267 @@ function drawNetResults() {
     text(ctx, r.done && r.ft != null ? fmtTime(r.ft) : r.left ? 'LEFT' : 'LAP ' + lap + '/' + G.laps, W / 2 + 100, y, r.done ? col : '#9aa0c0', 1, 'right');
   });
   const all = rows.length && rows.every(r => r.done || r.left);
-  text(ctx, all ? 'EVERYONE IS IN' : 'WAITING FOR OTHERS TO FINISH', W / 2, 138, '#9ad8ff', 1, 'center');
-  text(ctx, 'ENTER: BACK TO THE LOBBY', W / 2, 146, '#ffffff', 1, 'center');
+  text(ctx, all ? 'EVERYONE IS IN' : 'WAITING FOR OTHERS TO FINISH', W / 2, 126, '#9ad8ff', 1, 'center');
+  drawShareButton(135);
+  text(ctx, 'ENTER: BACK TO THE LOBBY', W / 2, 150, '#ffffff', 1, 'center');
+}
+
+
+/* ---------- small features: sound setting, pause, speed lines, near misses,
+   ghost, streak, next-track clock, share, chiptune music ---------- */
+function note(t) { G.note = t; G.noteT = 1.6; }
+function setSound(n) { G.snd = n; G.muted = n === 2; G.musicOff = n >= 1; store('dd.snd', String(n)); }
+function pauseGame() {
+  if (G.online || (G.state !== 'race' && G.state !== 'countdown')) return;
+  G.pauseFrom = G.state; G.state = 'paused'; G.pauseSel = 0;
+  for (const k in keys) keys[k] = false;
+  for (const k in touch) touch[k] = false;
+}
+function drawPause() {
+  ctx.fillStyle = 'rgba(8,6,18,0.55)'; ctx.fillRect(0, 0, W, H);
+  panel(W / 2 - 62, 46, 124, 84, 0.92);
+  text(ctx, 'PAUSED', W / 2, 52, '#ffd23a', 2, 'center');
+  ['RESUME', 'RESTART', 'QUIT TO MENU'].forEach((s, i) => {
+    const y = 72 + i * 13, sel = G.pauseSel === i;
+    if (sel) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - 56, y - 2, 112, 10); }
+    text(ctx, s, W / 2, y, sel ? '#1a0c24' : '#e8e8f8', 1, 'center', sel ? null : undefined);
+  });
+  text(ctx, G.touch ? 'BRAKE: MOVE   GAS: PICK' : 'P OR ESC: RESUME', W / 2, 116, '#9aa0c0', 1, 'center');
+}
+
+/* speed lines: pixel streaks flying out from the horizon above about 200 km/h */
+const STREAKS = Array.from({ length: 26 }, () => ({ a: 0, r: 999, len: 0 }));
+function speedK() { const p = player; let k = clamp((p.v * 3.6 - 190) / 80, 0, 1); if (p.boost > 0) k = Math.max(k, 0.75); return k; }
+function updateStreaks(dt) {
+  const st = G.state;
+  if (st !== 'race' && st !== 'finish' && st !== 'netres') return;
+  const k = speedK();
+  for (const s of STREAKS) {
+    s.r += (90 + player.v * 4) * dt * (0.7 + s.len / 40);
+    if (s.r > 230) {
+      if (k <= 0 || Math.random() > 0.35 + k * 0.6) { s.r = 999; continue; }
+      let a; do { a = Math.random() * TAU; } while (Math.sin(a) > 0.35 && Math.abs(Math.cos(a)) < 0.8);   // keep the road and car clear
+      s.a = a; s.r = 50 + Math.random() * 40; s.len = 8 + Math.random() * 22;
+    }
+  }
+}
+function drawSpeedLines() {
+  const st = raceState();
+  if (st !== 'race' && st !== 'finish' && st !== 'netres') return;
+  const k = speedK(); if (k <= 0) return;
+  const cx = W / 2, cy = HORIZON - 6;
+  ctx.globalAlpha = 0.25 + 0.5 * k; ctx.fillStyle = '#ffffff';
+  for (const s of STREAKS) {
+    if (s.r > 230) continue;
+    const c = Math.cos(s.a), sn = Math.sin(s.a), L = s.len * (0.5 + k);
+    for (let d = 0; d < L; d += 1) {
+      const x = Math.round(cx + c * (s.r + d)), y = Math.round(cy + sn * (s.r + d) * 0.7);
+      if (x >= 0 && y >= 0 && x < W && y < H) ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* near misses: passing traffic very close gives a pop-up, a small kick of speed and a combo */
+function nearMiss() {
+  G.nmCount++; G.nmCombo = G.nmT > 0 ? G.nmCombo + 1 : 1; G.nmT = 2.5; G.nmFlash = 1.1;
+  player.v += 1.2;
+  beep(1180 + 120 * Math.min(4, G.nmCombo), 0.07, 0.09);
+}
+
+/* ghost: your best run on this track, saved in the browser, raced as a see-through car */
+function ghostKey() { return 'dd.ghost.' + trackKey() + '.' + G.theme; }
+function readGhost() {
+  try {
+    const g = JSON.parse(load(ghostKey()) || 'null');
+    if (!g || !Array.isArray(g.d) || !Array.isArray(g.x) || g.d.length < 2 || g.d.length !== g.x.length) return null;
+    return { c: clamp(g.c | 0, 0, CARS.length - 1), p: clamp(g.p | 0, 0, PAINTS.length - 1), d: g.d.map(Number), x: g.x.map(v => clamp(+v || 0, -3, 3)) };
+  } catch (e) { return null; }
+}
+function saveGhost() {
+  const key = ghostKey();
+  let list = []; try { list = JSON.parse(load('dd.ghosts') || '[]'); } catch (e) { }
+  if (!Array.isArray(list)) list = [];
+  list = list.filter(k => k !== key); list.push(key);
+  while (list.length > 20) { const old = list.shift(); try { localStorage.removeItem(old); } catch (e) { } }   // keep the 20 newest ghosts
+  store(key, JSON.stringify({ c: CARS.indexOf(G.car), p: G.paint, d: G.rec.d, x: G.rec.x }));
+  store('dd.ghosts', JSON.stringify(list));
+}
+function ghostCar() {
+  const g = G.ghost, st = raceState();
+  if (!g || !G.ghostOn || G.online || (st !== 'countdown' && st !== 'race' && st !== 'finish')) return null;
+  const t = st === 'countdown' ? 0 : G.raceTime + (G.postT || 0), f = t / 0.1, i = Math.floor(f);
+  if (i >= g.d.length - 1) return null;                     // the ghost has finished
+  const d = lerp(g.d[i], g.d[i + 1], f - i), x = lerp(g.x[i], g.x[i + 1], f - i), L = G.track.length;
+  return { z: ((3.4 * SEG_L + d) % L + L) % L, x, car: CARS[g.c], paint: g.p, ghost: true, name: 'GHOST', col: '#c8c8ff' };
+}
+
+/* daily streak and the clock to the next track (both on the player's local date) */
+function ymdOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function yesterday() { const d = new Date(); return ymdOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)); }
+function readStreak() {
+  try { const s = JSON.parse(load('dd.streak') || 'null'); if (s && typeof s.n === 'number' && typeof s.last === 'string') return s; } catch (e) { }
+  return { last: '', n: 0 };
+}
+function streakNow() { const s = readStreak(); return s.last === today().ymd || s.last === yesterday() ? s.n : 0; }
+function bumpStreak() {
+  const t = today().ymd, s = readStreak();
+  if (s.last === t) return;
+  const n = s.last === yesterday() ? s.n + 1 : 1;
+  store('dd.streak', JSON.stringify({ last: t, n })); G.streakUp = n;
+}
+function nextTrackIn() {
+  const d = new Date(), nx = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), s = Math.max(0, Math.floor((nx - d) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h > 0 ? h + 'H ' + String(m).padStart(2, '0') + 'M' : m + 'M ' + String(sec).padStart(2, '0') + 'S';
+}
+
+/* share: a short text result with emoji, copied to the clipboard */
+const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃' };
+const titleCase = s => s.split(' ').map(w => w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ');
+function ordinal(n) { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
+function shareText() {
+  const th = THEMES[G.theme], em = THEME_EMOJI[th.id] || '', car = titleCase(G.car.name), out = [];
+  if (G.state === 'netres') {
+    const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1;
+    out.push('Daily Dash online ' + em + ' ' + titleCase(th.name));
+    out.push('🏁 ' + ordinal(pos) + ' of ' + rows.length + ' · ⏱️ ' + fmtTime(G.finalTime) + ' · ' + car);
+  } else {
+    out.push(G.mode === 'daily' ? 'Daily Dash #' + today().num + ' ' + em + ' ' + titleCase(th.name) : 'Daily Dash free run ' + em + ' ' + titleCase(th.name) + ' · code ' + G.freeCode);
+    out.push('⏱️ ' + fmtTime(G.finalTime) + ' · 🚗 ' + car + (G.newBest && G.hadBest ? ' · new best!' : ''));
+    if (G.squares && G.squares.length && G.hadBest) out.push(G.squares.map(q => q === 1 ? '🟩' : q === 2 ? '🟥' : '⬜').join(''));
+    const extra = [];
+    if (G.nmCount) extra.push('⚡ ' + G.nmCount + ' close call' + (G.nmCount === 1 ? '' : 's'));
+    const sk = G.mode === 'daily' ? streakNow() : 0;
+    if (sk > 0) extra.push('🔥 ' + sk + '-day streak');
+    if (extra.length) out.push(extra.join(' · '));
+  }
+  return out.join('\n');
+}
+const SHARE_BOX = { x: W / 2 - 50, y: -99, w: 100, h: 11 };
+function copyResult() {
+  const t = shareText();
+  let settled = false;
+  const done = ok => { if (settled) return; settled = true; if (ok) { G.copyT = 2; beep(990, 0.06, 0.08); } else showShare(t); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => done(true), () => done(false));
+    else done(execCopy(t));
+  } catch (e) { done(execCopy(t)); }
+}
+function execCopy(t) {
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); cvs.focus(); return ok;
+  } catch (e) { return false; }
+}
+function showShare(t) {
+  const box = document.getElementById('shareBox'), ta = document.getElementById('shareTxt');
+  ta.value = t; box.hidden = false; ta.focus(); ta.select();
+}
+function closeShare() { document.getElementById('shareBox').hidden = true; cvs.focus(); }
+function bindShare() {
+  document.getElementById('shareClose').onclick = closeShare;
+  document.getElementById('shareCopy').onclick = () => {
+    const ta = document.getElementById('shareTxt'); ta.select();
+    const ok = execCopy(ta.value);
+    const fin = good => { document.getElementById('shareCopy').textContent = good ? 'COPIED!' : 'SELECT THE TEXT AND COPY IT'; };
+    if (ok) fin(true);
+    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => fin(true), () => fin(false));
+    else fin(false);
+  };
+  cvs.addEventListener('click', e => {
+    if (G.state !== 'finish' && G.state !== 'netres') return;
+    const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, b = SHARE_BOX;
+    if (x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3) copyResult();
+  });
+}
+function drawShareButton(y) {
+  const b = SHARE_BOX; b.y = y;
+  const done = G.copyT > 0;
+  ctx.fillStyle = done ? '#7affa8' : '#ffd23a'; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = '#1a0c24'; ctx.fillRect(b.x, b.y + b.h, b.w, 1);
+  text(ctx, done ? 'COPIED!' : (G.touch ? 'TAP: COPY RESULT' : 'C: COPY RESULT'), W / 2, b.y + 3, '#1a0c24', 1, 'center', null);
+}
+
+/* ---------- chiptune music ----------
+   One looping 8-bar tune per theme, written by a seeded composer: a 25%-pulse
+   lead, a softer arpeggio, a triangle bass and noise drums. No audio files. */
+const SONGS = {
+  snow:   { bpm: 132, root: 62, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], kick: [0, 8] },
+  desert: { bpm: 112, root: 64, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 6, 0], kick: [0, 6, 8] },
+  coast:  { bpm: 118, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [5, 3, 0, 4], kick: [0, 8, 10] },
+  forest: { bpm: 148, root: 67, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 3], kick: [0, 8] },
+  city:   { bpm: 126, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], kick: [0, 3, 8, 11] }
+};
+const RHYTHMS = ['x.x.x.xxx.x.x...', 'x..x..x.x.x.x...', 'x.xxx.x.x..x.x..', 'x...x.x.x.x.xx..', 'x.x..xx.x.x.x.x.', 'x..x..x...x.x.x.'];
+const MUS = { id: '', next: 0, step: 0, count: 0, cache: {} };
+function degNote(song, d, oct) { const n = song.scale.length, o = Math.floor(d / n); return song.root + song.scale[((d % n) + n) % n] + 12 * (o + oct); }
+function composeSong(id) {
+  const s = SONGS[id], rng = mulberry32(hashStr('music-' + id)), mel = [];
+  for (let half = 0; half < 2; half++) {
+    let d = s.prog[0] + 4;
+    for (let bar = 0; bar < 4; bar++) {
+      const ch = s.prog[bar], rh = RHYTHMS[rng() * RHYTHMS.length | 0], row = [];
+      for (let st = 0; st < 16; st++) {
+        if (rh[st] !== 'x') { row.push(0); continue; }
+        if (st % 4 === 0) {                                            // strong beats land on a chord tone
+          let best = d;
+          for (const t of [ch, ch + 2, ch + 4, ch + 7, ch + 9, ch + 11]) if (Math.abs(t - d) < Math.abs(best - d) || best === d) best = t;
+          d = best;
+        } else d += [-2, -1, -1, 1, 1, 2][rng() * 6 | 0];
+        d = clamp(d, 0, 10);
+        row.push(degNote(s, d, 0));
+      }
+      mel.push(row);
+    }
+  }
+  mel[7] = [degNote(s, 7, 0)].concat(new Array(15).fill(0));          // the loop ends home, on the tonic
+  return mel;
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(t, midi, dur, wave, vol) {
+  const ac = AU.ac, o = ac.createOscillator(), g = ac.createGain();
+  if (wave === 'pulse') o.setPeriodicWave(AU.pulse); else o.type = wave;
+  o.frequency.value = mtof(midi);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006);
+  g.gain.setValueAtTime(vol, t + dur * 0.65); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(AU.musicG); o.start(t); o.stop(t + dur + 0.03);
+  MUS.count++;
+}
+function drum(t, kind) {
+  const ac = AU.ac;
+  if (kind === 'k') {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); g.connect(AU.musicG); o.start(t); o.stop(t + 0.18);
+  } else {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), hat = kind === 'h';
+    src.buffer = AU.nb; f.type = hat ? 'highpass' : 'bandpass'; f.frequency.value = hat ? 7000 : 1800;
+    const v = hat ? 0.16 : 0.45, d = hat ? 0.035 : 0.12;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    src.connect(f); f.connect(g); g.connect(AU.musicG); src.start(t, Math.random() * 0.5); src.stop(t + d + 0.02);
+  }
+  MUS.count++;
+}
+function playStep(song, mel, step, t, sl) {
+  const bar = step >> 4, st = step & 15, ch = song.prog[bar % 4], row = mel[bar];
+  const m = row[st];
+  if (m) { let n = 1; while (st + n < 16 && !row[st + n] && n < 4) n++; tone(t, m, sl * n * 0.92, 'pulse', 0.16); }
+  tone(t, degNote(song, ch + [0, 2, 4, 2][st & 3], -1), sl * 0.8, 'square', 0.045);          // arpeggio
+  if (st % 2 === 0) tone(t, degNote(song, ch, st % 4 === 0 ? -2 : -1), sl * 1.8, 'triangle', 0.32);   // bass
+  if (song.kick.includes(st)) drum(t, 'k');
+  if (st === 4 || st === 12) drum(t, 's');
+  if (st % 2 === 0) drum(t, 'h');
+}
+function musicTick() {
+  if (!AU.ac || AU.ac.state !== 'running') return;
+  const id = G.musicOff ? '' : THEMES[G.theme].id, now = AU.ac.currentTime;
+  if (!id) { MUS.id = ''; return; }
+  if (id !== MUS.id) { MUS.id = id; MUS.step = 0; MUS.next = now + 0.08; }
+  const song = SONGS[id], mel = MUS.cache[id] || (MUS.cache[id] = composeSong(id)), sl = 60 / song.bpm / 4;
+  if (MUS.next < now - 0.25) MUS.next = now + 0.05;                    // after a stall (hidden tab), pick up again, don't burst
+  while (MUS.next < now + 0.15) { playStep(song, mel, MUS.step, MUS.next, sl); MUS.next += sl; MUS.step = (MUS.step + 1) % 128; }
 }
 
 /* ---------- screens ---------- */
@@ -1638,9 +1956,11 @@ function drawTitle() {
     text(ctx, (sel ? '> ' : '') + s + (sel ? ' <' : ''), W / 2, y, sel ? '#1a0c24' : '#e8e8f8', 1, 'center', sel ? null : undefined);
   });
   const best = (() => { try { return JSON.parse(load('dd.best.DAILY-' + t.ymd + '.' + t.theme) || 'null'); } catch (e) { return null; } })();
-  panel(W / 2 - 80, 123, 160, 12, 0.6);
+  panel(W / 2 - 80, 123, 160, 24, 0.6);
   text(ctx, 'CAR: ' + CARS[G.carIdx].name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, 126, '#c8c8e8', 1, 'center');
-  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, 'ENTER TO SELECT  M: SOUND', W / 2, 140, '#ffffff', 1, 'center');
+  const sk = streakNow();
+  text(ctx, (sk ? 'STREAK ' + sk + (sk === 1 ? ' DAY' : ' DAYS') : 'NO STREAK YET') + '   NEW TRACK IN ' + nextTrackIn(), W / 2, 137, sk ? '#ffb040' : '#9aa0c0', 1, 'center');
+  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, 'ENTER TO SELECT  M: SOUND', W / 2, 152, '#ffffff', 1, 'center');
 }
 function drawFree() {
   panel(0, 0, W, 50, 0.6);
@@ -1683,17 +2003,30 @@ function drawCountdown() {
   if (n <= 3 && n >= 1) { const sc = 8; text(ctx, String(n), W / 2, 52, n === 1 ? '#ffd23a' : '#ffffff', sc, 'center', '#1a0c24'); }
   text(ctx, THEMES[G.theme].name + (G.mode === 'daily' ? '  DAILY #' + today().num : '  CODE ' + G.freeCode), W / 2, 100, '#ffffff', 1, 'center');
   text(ctx, 'UP/W GAS  DOWN/S BRAKE  LEFT/RIGHT STEER', W / 2, 110, '#c8c8e8', 1, 'center');
+  if (!G.touch) text(ctx, 'P: PAUSE   G: GHOST ' + (G.ghostOn ? 'ON' : 'OFF') + '   M: SOUND', W / 2, 120, '#9aa0c0', 1, 'center');
+  if (G.ghost && G.ghostOn) text(ctx, 'RACING YOUR BEST: ' + fmtTime(G.best && G.best.time), W / 2, 130, '#c8c8ff', 1, 'center');
 }
 function drawFinish() {
-  panel(W / 2 - 96, 28, 192, 104, 0.82);
-  text(ctx, 'FINISH!', W / 2, 34, '#ffd23a', 3, 'center');
-  text(ctx, fmtTime(G.finalTime), W / 2, 56, '#ffffff', 3, 'center');
-  G.lapTimes.forEach((lt, i) => text(ctx, 'LAP ' + (i + 1) + '  ' + fmtTime(lt), W / 2, 78 + i * 8, '#c8c8e8', 1, 'center'));
-  const y = 80 + G.lapTimes.length * 8;
-  if (G.newBest && (G.clock * 3 | 0) % 2) text(ctx, 'NEW BEST!', W / 2, y, '#7affa8', 2, 'center');
-  else if (!G.newBest) text(ctx, 'BEST  ' + fmtTime(G.best && G.best.time), W / 2, y + 3, '#7affa8', 1, 'center');
-  text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 112, '#9aa0c0', 1, 'center');
-  text(ctx, 'ENTER: RETRY   ESC: MENU', W / 2, 122, '#ffffff', 1, 'center');
+  const daily = G.mode === 'daily';
+  panel(W / 2 - 100, 20, 200, 140, 0.86);
+  text(ctx, 'FINISH!', W / 2, 25, '#ffd23a', 3, 'center');
+  text(ctx, fmtTime(G.finalTime), W / 2, 43, '#ffffff', 3, 'center');
+  text(ctx, G.lapTimes.map((lt, i) => 'LAP ' + (i + 1) + ' ' + fmtTime(lt)).join('   '), W / 2, 63, '#c8c8e8', 1, 'center');
+  if (G.newBest && G.hadBest) { if ((G.clock * 3 | 0) % 2) text(ctx, 'NEW BEST!', W / 2, 72, '#7affa8', 2, 'center'); }
+  else if (G.newBest) text(ctx, 'FIRST TIME SET', W / 2, 75, '#7affa8', 1, 'center');
+  else text(ctx, 'BEST  ' + fmtTime(G.best && G.best.time), W / 2, 75, '#7affa8', 1, 'center');
+  // split squares: green = ahead of your old best at that point, red = behind
+  if (G.squares && G.hadBest) {
+    const n = G.squares.length, x0 = Math.round(W / 2 - (n * 9 - 2) / 2);
+    G.squares.forEach((q, i) => { ctx.fillStyle = q === 1 ? '#3ad06a' : q === 2 ? '#e8402a' : '#8a8aa0'; ctx.fillRect(x0 + i * 9, 87, 7, 7); });
+  }
+  const bits = ['CLOSE CALLS ' + G.nmCount];
+  if (daily) { const sk = streakNow(); bits.push('STREAK ' + sk + (sk === 1 ? ' DAY' : ' DAYS') + (G.streakUp ? '!' : '')); }
+  text(ctx, bits.join('    '), W / 2, 98, G.streakUp ? '#ffb040' : '#c8c8e8', 1, 'center');
+  text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 108, '#9aa0c0', 1, 'center');
+  drawShareButton(119);
+  text(ctx, daily ? 'NEXT TRACK IN ' + nextTrackIn() : 'TRACK CODE ' + G.freeCode, W / 2, 136, '#9ad8ff', 1, 'center');
+  text(ctx, G.touch ? 'GAS: RETRY   MENU: QUIT' : 'ENTER: RETRY   ESC: MENU', W / 2, 148, '#ffffff', 1, 'center');
 }
 
 function frameDraw() {
@@ -1707,6 +2040,8 @@ function frameDraw() {
   else if (st === 'finish') { drawHUD(); drawFinish(); }
   else if (st === 'lobby') { drawLobby(); if (G.touch) drawMenuBox(); }
   else if (st === 'netres') { drawHUD(); drawNetResults(); }
+  else if (st === 'paused') { drawHUD(); drawPause(); }
+  if (G.noteT > 0) { panel(W / 2 - 40, 164, 80, 12, 0.8); text(ctx, G.note, W / 2, 167, '#ffffff', 1, 'center'); }
 }
 
 /* ---------- boot + main loop ---------- */
@@ -1737,7 +2072,8 @@ function boot() {
     G.touch = true;
     bindTouch('tLeft', 'left', 'left'); bindTouch('tRight', 'right', 'right'); bindTouch('tGas', 'gas', 'ok'); bindTouch('tBrake', 'brake', 'down');
   }
-  bindNet();
+  bindNet(); bindShare();
+  const sv = load('dd.snd'); setSound(sv != null ? clamp(+sv | 0, 0, 2) : (load('dd.muted') === '1' ? 2 : 0));
   fitCanvas(); cvs.focus();
   cvs.addEventListener('pointerdown', e => {
     audioInit(); cvs.focus();
@@ -1748,7 +2084,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { G, player, THEMES, CARS, buildTrack, carStats, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { G, player, THEMES, CARS, buildTrack, carStats, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>

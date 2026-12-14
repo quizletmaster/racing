@@ -12,7 +12,10 @@ An 8-bit racer with the camera behind the car. Every day there is a new track, a
 | Enter | Select, or retry after a race |
 | Esc | Back to the menu |
 | R | Restart the race |
-| M | Sound on or off |
+| M | Sound: all on, then music off, then muted |
+| P / Esc | Pause a solo race |
+| G | Ghost car on or off |
+| C | Copy your result after a race |
 
 Phones and tablets get on-screen buttons. The speedometer moves to the top of the screen so the buttons don't cover it.
 
@@ -73,9 +76,18 @@ Online racing uses the **room** feature of Claude artifacts. It only connects in
 
 How it works: each player shares a small status (name, car, distance raced, lane, speed and finish time) about 12 times a second, and the game smooths other cars between updates. Cars pass through each other; there are no collisions between players yet. Your friends need access to the artifact to join, so share it with them from its page on claude.ai.
 
+## Small extras
+
+- **Share your result.** After a race, press C or tap the yellow button to copy a short result with emoji: track number, time, car, split squares against your old best (green is faster, red is slower), close calls and your streak. If the browser blocks the clipboard, a box with the text pops up so you can copy it by hand.
+- **Daily streak.** Finish the daily race on consecutive days to build a streak. It shows on the title and finish screens.
+- **New-track countdown.** The title and finish screens count down to the next daily track, at your local midnight.
+- **Pause.** P or Esc pauses a solo race, with Resume, Restart and Quit. The game also pauses itself if you switch tabs. Online races can't be paused.
+- **Speed lines.** Pixel streaks fly past above about 200 km/h and during boosts.
+- **Ghost car.** Your best run on each track is saved and comes back as a see-through car to race against. G turns it on or off. The browser keeps the 20 most recent ghosts.
+- **Chiptune music.** Each theme has its own looping 8-bar tune, made in code with no audio files.
+- **Near misses.** Passing traffic very closely without touching shows CLOSE!, gives a small speed kick and builds a combo.
+
 ## Next steps
 
-6. Chiptune music
-7. Results card you can share, streaks, and a countdown to the next track
 8. Garage progression: coins, unlocks and upgrades
 10. Daily leaderboard and the day's best run as a ghost car
