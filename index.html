@@ -230,7 +230,7 @@ const PPM = 32;
 const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92 };   // taillight height, metres
 const GLASS = '#1c2d3d', GLASS_D = '#14212e', GLASS_HI = '#3f6078', TYRE = '#15151b', PLASTIC = '#22222c';
 
-function drawCar(styleKey, paint, turn, braking, decal, tint) {
+function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
   const S = STYLES[styleKey], s = PPM;
   const bw = Math.round(S.W * s / 2) * 2, hw = bw / 2, bh = Math.round(S.H * s);
   const cw = 84, ch = bh + 9, gy = ch - 4, cx = cw / 2;
@@ -381,6 +381,7 @@ function drawCar(styleKey, paint, turn, braking, decal, tint) {
     const roofY = gy - bh;
     if (styleKey !== 'van') R(g, cx + ux - 5, roofY + 3, 10, 1, lightOn); else R(g, cx + ux - 6, roofY + 2, 12, 1, lightOn);
   }
+  if (dmg) damageSprite(g, cw, ch, C, dmg, styleKey);
   outline(c);
   if (tint) {                                    // night or storm: darken only the car's own pixels
     g.globalCompositeOperation = 'source-atop';
@@ -394,9 +395,45 @@ function drawCar(styleKey, paint, turn, braking, decal, tint) {
   return { img: c, w: cw, h: ch, gy, bw };
 }
 const carCache = {};
-function carSprite(car, paintIdx, turn, braking, decal, tint) {
-  const key = car.style + paintIdx + '|' + turn + '|' + (braking ? 1 : 0) + '|' + (decal | 0) + '|' + (tint | 0);
-  return carCache[key] || (carCache[key] = drawCar(car.style, PAINTS[paintIdx], turn, braking, decal | 0, tint | 0));
+function carSprite(car, paintIdx, turn, braking, decal, tint, dmg) {
+  const key = car.style + paintIdx + '|' + turn + '|' + (braking ? 1 : 0) + '|' + (decal | 0) + '|' + (tint | 0) + '|' + (dmg | 0);
+  return carCache[key] || (carCache[key] = drawCar(car.style, PAINTS[paintIdx], turn, braking, decal | 0, tint | 0, dmg | 0));
+}
+/* damage levels 1-3: scratches and a cracked rear window, then a dent and a hanging bumper, then a dead taillight */
+function damageSprite(g, cw, ch, C, lvl, style) {
+  const d = g.getImageData(0, 0, cw, ch), a = d.data, rng = mulberry32(hashStr('dmg' + style));
+  const rgb = h => hex2rgb(h), same = (k, c) => a[k] === c[0] && a[k + 1] === c[1] && a[k + 2] === c[2] && a[k + 3] > 0;
+  const glass = [GLASS, GLASS_D, GLASS_HI].map(rgb), body = [C.b, C.hi, C.hi2, C.lo].map(rgb);
+  const set = (x, y, c) => { if (x < 0 || y < 0 || x >= cw || y >= ch) return; const k = (y * cw + x) * 4; if (a[k + 3] === 0) return; a[k] = c[0]; a[k + 1] = c[1]; a[k + 2] = c[2]; };
+  const isGlass = (x, y) => { const k = (y * cw + x) * 4; return glass.some(c => same(k, c)); };
+  const isBody = (x, y) => { const k = (y * cw + x) * 4; return body.some(c => same(k, c)); };
+  // crack: a few jagged lines from one point in the glass
+  let gx = -1, gy = -1, tries = 0;
+  while (tries++ < 400) { const x = (cw * 0.3 + rng() * cw * 0.4) | 0, y = (rng() * ch * 0.6) | 0; if (isGlass(x, y)) { gx = x; gy = y; break; } }
+  const crack = rgb('#d8e8f4');
+  if (gx >= 0) for (let r = 0; r < 2 + lvl; r++) {
+    let x = gx, y = gy, ang = rng() * Math.PI * 2;
+    for (let st = 0; st < 5 + lvl * 3; st++) { if (!isGlass(x | 0, y | 0) && st) break; set(x | 0, y | 0, crack); ang += (rng() - 0.5) * 0.9; x += Math.cos(ang); y += Math.sin(ang); }
+  }
+  // scratches
+  const scr = rgb(C.lo2), bare = rgb('#9a9aa6');
+  for (let i = 0; i < 8 * lvl; i++) { const x = (rng() * cw) | 0, y = (ch * 0.35 + rng() * ch * 0.55) | 0; if (isBody(x, y)) { set(x, y, i % 3 ? scr : bare); if (rng() < 0.5 && isBody(x + 1, y)) set(x + 1, y, scr); } }
+  if (lvl >= 2) {                                    // dent: darken a patch on the left of the body, and drop the bumper corner
+    const cx = cw * 0.32, cy = ch * 0.66, r = 5 + lvl;
+    const dk = { [C.b]: C.lo, [C.hi]: C.b, [C.hi2]: C.hi, [C.lo]: C.lo2 };
+    for (let y = (cy - r) | 0; y < cy + r; y++) for (let x = (cx - r) | 0; x < cx + r; x++) {
+      if ((x - cx) ** 2 + ((y - cy) * 1.4) ** 2 > r * r) continue;
+      const k = (y * cw + x) * 4; for (const h of Object.keys(dk)) if (same(k, rgb(h))) { set(x, y, rgb(dk[h])); break; }
+    }
+    const pl = rgb(PLASTIC);
+    for (let x = (cw * 0.22) | 0; x < cw * 0.42; x++) for (let y = ch - 1; y > ch * 0.6; y--) { const k = (y * cw + x) * 4; if (same(k, pl)) { set(x, y + 1 + ((x - cw * 0.22) / 6 | 0) % 2, pl); break; } }
+  }
+  if (lvl >= 3) {                                    // the left taillight is smashed
+    const dead = rgb('#2a0a10');
+    const lights = ['#8c1622', '#c02a38', '#ff3a3a', '#ffe0d8', '#ff6a5a', '#6a1420'].map(rgb);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw * 0.45; x++) { const k = (y * cw + x) * 4; if (lights.some(c => same(k, c))) set(x, y, dead); }
+  }
+  g.putImageData(d, 0, 0);
 }
 /* decals: 1 stripes, 2 race number, 3 checker band, 4 lightning bolt */
 const DECALS = ['NONE', 'STRIPES', 'NUMBER 7', 'CHECKER', 'BOLT'];
@@ -947,6 +984,8 @@ function render() {
   drawSpeedLines();
   drawPlayer(pSeg);
   drawParticles();
+  drawDebris();
+  if (G.hitFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.5, G.hitFlash * 3).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   if (th.weather === 'snow') drawSnow();
   else if (G.weather === 2) drawRain();
   if (G.flash > 0) { ctx.fillStyle = 'rgba(232,236,255,' + Math.min(0.55, G.flash * 1.6).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -993,7 +1032,7 @@ function drawRain() { ctx.fillStyle = 'rgba(196,206,236,0.6)'; for (const d of D
 function drawWorldCar(seg, c) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const sc = lerp(p1.scale, p2.scale, c.f), sx0 = lerp(p1.x, p2.x, c.f), sy = lerp(p1.y, p2.y, c.f);
-  const sp = carSprite(c.car, c.paint, c.turn || 0, !!c.brake, c.dc || 0, 0);
+  const sp = carSprite(c.car, c.paint, c.turn || 0, !!c.brake, c.dc || 0, 0, c.dmg || 0);
   const k = SPR_UNIT * sc * W / 2, dw = sp.w * k;
   if (dw < 2) return;
   const x = sx0 + sc * c.x * ROAD_W * W / 2 - dw / 2, y = sy - sp.gy * k;
@@ -1008,7 +1047,7 @@ function trafficTime() { const st = raceState(); return st === 'countdown' ? -G.
 function trafficZ(c, t, L) { return ((c.z0 + c.v * t * UNITS_PER_M) % L + L) % L; }
 function worldCars() {
   const tr = G.track, t = trafficTime(), out = [];
-  for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane, car: c.car, paint: c.paint });
+  for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane + (c.hitT > 0 ? Math.sin(c.hitT * 18) * 0.06 * c.hitT + c.hitSide * 0.04 * (0.8 - c.hitT) : 0), car: c.car, paint: c.paint, brake: c.hitT > 0, turn: c.hitT > 0.3 ? c.hitSide : 0 });
   const gh = ghostCar(); if (gh) out.push(gh);
   if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) out.push(o);
   return out;
@@ -1019,12 +1058,14 @@ function drawClipped(img, x, y, w, h, clipY) {
   const srcH = img.height * visH / h;
   ctx.drawImage(img, 0, 0, img.width, Math.max(1, Math.round(srcH)), Math.round(x), Math.round(y), Math.round(w), Math.round(visH));
 }
+function dmgLevel(d) { return !d || d < 0.2 ? 0 : d < 0.5 ? 1 : d < 0.8 ? 2 : 3; }
 function drawPlayer(pSeg) {
   const p = player;
   if (G.state === 'garage') return;
   let turn = Math.round(clamp(p.steer * 2.2 + p.slideDir * p.slide * 1.2, -2, 2));
+  if (p.spinT > 0) turn = [-2, -1, 0, 1, 2, 1, 0, -1][((p.spinT * 30) | 0) % 8];
   const braking = p.brake > 0.05 || (G.state === 'finish' && p.v > 1);
-  const sp = carSprite(G.car, G.paint, turn, braking, G.decal, isNight() ? 1 : G.weather === 2 ? 2 : 0);
+  const sp = carSprite(G.car, G.paint, turn, braking, G.decal, isNight() ? 1 : G.weather === 2 ? 2 : 0, dmgLevel(p.dmg));
   let bob = 0;
   if (p.off && p.v > 3) bob = (Math.random() < 0.5 ? -1 : 0);
   else if (p.v > 20 && (Math.floor(p.travel / 140) & 1)) bob = -1 * (p.v > 45 ? 1 : 0);
@@ -1122,7 +1163,7 @@ function drawTouchCluster() {
    grip*g, so a car that runs out of grip slides wide. */
 const player = { pos: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, carScreen: null };
 function resetPlayer() {
-  Object.assign(player, { x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0 });
+  Object.assign(player, { x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
   player.pos = ((4 * SEG_L - SEG_L * 0.6 - PLAYER_Z) % G.track.length + G.track.length) % G.track.length;
 }
 function engineForce(car, v, gear, thr) {
@@ -1209,17 +1250,19 @@ function driveStep(dt, inp) {
     if (!hit && G.state === 'race' && pd > 0 && dz <= 0 && dz > -800 && Math.abs(p.x - c.lane) < 0.54 && Math.abs(p.x - c.lane) >= 0.4) nearMiss();
     if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9) {
       hit = true;
-      sfxCrash(clamp((p.v - c.v) / 25, 0.15, 0.8));
-      p.v = c.v * 0.75; p.shake = 0.7; p.vy = 0;
+      impact(clamp((p.v - c.v) / 22, 0.15, 0.9), p.x >= c.lane ? -1 : 1, PAINTS[c.paint]);
+      c.hitT = 0.8; c.hitSide = p.x >= c.lane ? -1 : 1;
+      p.v = c.v * 0.75; p.vy = 0;
       p.x += (p.x >= c.lane ? 1 : -1) * 0.12;
-      if (p.carScreen) for (let i = 0; i < 8; i++) puff(p.carScreen.x + (Math.random() - 0.5) * 24, p.carScreen.y - 30, i % 2 ? '#ffd23a' : '#ffffff', (Math.random() - 0.5) * 100, -Math.random() * 50, 0.35, 2);
     }
   }
+  if (G.online && G.mode === 'room' && G.state === 'race' && !SIM) bumpPlayers(p, pz, tr, dt);
   if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 2.2);
   // smoke and dust
   if (p.carScreen && Math.random() < dt * 60) {
     const cs = p.carScreen;
     if (p.slide > 0.3 && !p.off) for (const sd of [-1, 1]) puff(cs.x + sd * (cs.hw - 4), cs.y - 2, '#e8e8ec', -sd * 6 + (Math.random() - 0.5) * 10, -8 - Math.random() * 10, 0.55, 3);
+    if (p.dmg > 0.45 && Math.random() < (p.dmg - 0.35) * 0.5) puff(cs.x + (Math.random() - 0.5) * 12, cs.y - 30, p.dmg > 0.8 ? '#4a4a52' : '#8a8a94', (Math.random() - 0.5) * 16, -16 - Math.random() * 20, 0.9, 3);
     if (p.boost > 0) for (const sd of [-1, 1]) puff(cs.x + sd * 8, cs.y - 4, Math.random() < 0.5 ? '#ffd23a' : '#ff6a1a', (Math.random() - 0.5) * 10, 10 + Math.random() * 20, 0.25, 3);
     if (G.weather === 2 && th.id !== 'snow' && p.v > 14 && !p.off) for (const sd of [-1, 1]) puff(cs.x + sd * (cs.hw - 6), cs.y - 2, '#c8ccdc', sd * 14 + (Math.random() - 0.5) * 16, -14 - Math.random() * 16, 0.45, 2);
     if (p.off && p.v > 4) puff(cs.x + (Math.random() - 0.5) * cs.hw * 2, cs.y - 1, th.road.grassD, (Math.random() - 0.5) * 30, -10 - Math.random() * 20, 0.5, 2);
@@ -1229,12 +1272,53 @@ function crash(s) {
   const p = player;
   if (p.crashT > 0) return;
   p.crashT = 0.6;
-  sfxCrash(clamp(p.v / 40, 0.2, 1));
+  const k = clamp(p.v / 45, 0.15, 1);
+  impact(k, s.offset > p.x ? 1 : -1, null);
   p.v *= G.car.hitKeep;
   p.x = s.offset > 0 ? Math.min(p.x, s.offset - 0.55) : Math.max(p.x, s.offset + 0.55);
   if (s.wall) p.x = clamp(p.x, -1.35, 1.35);
-  p.vy = 0; p.shake = 1;
-  if (p.carScreen) for (let i = 0; i < 12; i++) puff(p.carScreen.x + (Math.random() - 0.5) * 30, p.carScreen.y - 10, i % 2 ? '#ffd23a' : '#ffffff', (Math.random() - 0.5) * 120, -Math.random() * 60, 0.4, 2);
+  p.vy = 0;
+}
+/* every hit: flying parts, sparks, glass, a shake, a crunch, and damage that stays on the car for the race */
+const DEBRIS = [];
+function impact(k, side, otherPaint) {
+  const p = player;
+  if (SIM) return;
+  sfxCrash(k);
+  p.shake = Math.max(p.shake, (0.45 + k * 0.8) * (OPT.shake ? 1 : 0));
+  p.dmg = Math.min(1, (p.dmg || 0) + 0.12 + k * 0.32);
+  if (k > 0.55) p.spinT = 0.35 + k * 0.35;
+  G.hitFlash = 0.06 + 0.1 * k;
+  if (OPT.vibe && navigator.vibrate) try { navigator.vibrate(Math.round(30 + 90 * k)); } catch (e) { }
+  const cs = p.carScreen; if (!cs) return;
+  const cols = [PAINTS[G.paint], PAINTS[G.paint], shade(PAINTS[G.paint], -0.3), '#24242e', '#24242e', '#9ad8ff', '#d8f0ff'];
+  if (otherPaint) cols.push(otherPaint, otherPaint, shade(otherPaint, -0.3));
+  const n = Math.round(12 + 34 * k), top = cs.y - 34, sx = side || (Math.random() < 0.5 ? -1 : 1);
+  for (let i = 0; i < n && DEBRIS.length < 180; i++) {
+    const c = cols[(Math.random() * cols.length) | 0], glass = c === '#9ad8ff' || c === '#d8f0ff';
+    DEBRIS.push({ x: cs.x + (Math.random() - 0.5) * cs.hw * 1.6 + sx * cs.hw * 0.4, y: top + Math.random() * 26,
+      vx: (Math.random() - 0.5) * 220 * (0.5 + k) + sx * 60 * k, vy: -(70 + Math.random() * 170) * (0.6 + k), c,
+      w: glass ? 1 + (Math.random() * 2 | 0) : 2 + (Math.random() * 3 | 0), h: glass ? 1 : 1 + (Math.random() * 3 | 0), spin: Math.random() < 0.6, life: 0.9 + Math.random() * 0.8, t: 0, grow: 1.6 + Math.random() * 1.8 });
+  }
+  for (let i = 0; i < 10 + 18 * k; i++) puff(cs.x + (Math.random() - 0.5) * cs.hw * 1.8, top + 10 + Math.random() * 20, Math.random() < 0.7 ? '#ffd23a' : '#fff6c0', (Math.random() - 0.5) * 260, -Math.random() * 120, 0.25 + Math.random() * 0.2, 1);
+  for (let i = 0; i < 3 + 5 * k; i++) puff(cs.x + (Math.random() - 0.5) * cs.hw, top + 16, '#b8b8c4', (Math.random() - 0.5) * 50, -20 - Math.random() * 30, 0.7, 4);
+}
+function updateDebris(dt) {
+  for (let i = DEBRIS.length - 1; i >= 0; i--) {
+    const d = DEBRIS[i]; d.t += dt;
+    if (d.t > d.life) { DEBRIS.splice(i, 1); continue; }
+    d.vy += 520 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.y > H - 3) { d.y = H - 3; d.vy *= -0.35; d.vx *= 0.6; }
+  }
+}
+function drawDebris() {
+  for (const d of DEBRIS) {
+    const g = 1 + (d.grow - 1) * Math.min(1, d.t / d.life), flip = d.spin && ((d.t * 14) | 0) % 2;
+    const w = Math.max(1, Math.round((flip ? d.h : d.w) * g)), h = Math.max(1, Math.round((flip ? d.w : d.h) * g));
+    ctx.globalAlpha = Math.min(1, (d.life - d.t) * 3);
+    ctx.fillStyle = d.c; ctx.fillRect(Math.round(d.x), Math.round(d.y), w, h);
+  }
+  ctx.globalAlpha = 1;
 }
 /* autopilot: used by the attract mode on the title screen (and by tests) */
 function autopilot(prof) {
@@ -1289,17 +1373,18 @@ function audioInit() {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     const master = ac.createGain(); master.gain.value = G.muted ? 0 : 0.5; master.connect(ac.destination);
     const musicG = ac.createGain(); musicG.gain.value = 0; musicG.connect(master);
+    const sfx = ac.createGain(); sfx.gain.value = OPT.sfx / 10; sfx.connect(master);
     const re = new Float32Array(48), im = new Float32Array(48);          // 25% pulse wave, the classic NES lead
     for (let n = 1; n < 48; n++) re[n] = 2 * Math.sin(n * Math.PI * 0.25) / (n * Math.PI);
     const pulse = ac.createPeriodicWave(re, im);
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(master);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(sfx);
     const eg = ac.createGain(); eg.gain.value = 0; eg.connect(lp);
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(); o1.type = 'square'; o2.type = 'square';
     o1.connect(eg); o2.connect(eg); o1.start(); o2.start();
     const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const mkNoise = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1; const gg = ac.createGain(); gg.gain.value = 0; s.connect(fl); fl.connect(gg); gg.connect(master); s.start(); return gg; };
-    Object.assign(AU, { ac, master, musicG, pulse, eg, o1, o2, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1) });
+    const mkNoise = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1; const gg = ac.createGain(); gg.gain.value = 0; s.connect(fl); fl.connect(gg); gg.connect(sfx); s.start(); return gg; };
+    Object.assign(AU, { ac, master, sfx, musicG, pulse, eg, o1, o2, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1) });
   } catch (e) { AU.ac = null; }
 }
 function audioUpdate() {
@@ -1311,7 +1396,8 @@ function audioUpdate() {
   AU.skid.gain.setTargetAtTime(racing && !p.off ? p.slide * 0.18 : 0, t, 0.05);
   AU.rumble.gain.setTargetAtTime(racing && p.off ? clamp(p.v / 30, 0, 1) * 0.35 : 0, t, 0.05);
   AU.master.gain.setTargetAtTime(G.muted ? 0 : 0.5, t, 0.02);
-  const mv = G.musicOff ? 0 : G.state === 'paused' ? 0.06 : (G.state === 'race' || G.state === 'countdown') ? 0.17 : 0.24;
+  const mv = (G.musicOff ? 0 : G.state === 'paused' ? 0.06 : (G.state === 'race' || G.state === 'countdown') ? 0.17 : 0.24) * OPT.music / 7;
+  AU.sfx.gain.setTargetAtTime(OPT.sfx / 10, t, 0.05);
   AU.musicG.gain.setTargetAtTime(mv, t, 0.15);
   musicTick();
 }
@@ -1319,7 +1405,7 @@ function beep(freq, dur, vol, type) {
   if (!AU.ac || SIM) return;
   const ac = AU.ac, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
   o.type = type || 'square'; o.frequency.value = freq; g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(AU.sfx); o.start(t); o.stop(t + dur + 0.02);
 }
 function sfxShift() { beep(180, 0.05, 0.04); }
 function sfxBoost() { if (SIM) return; beep(520, 0.08, 0.1); setTimeout(() => beep(780, 0.08, 0.1), 70); setTimeout(() => beep(1040, 0.14, 0.1), 140); }
@@ -1327,14 +1413,18 @@ function sfxThunder() {
   if (!AU.ac || SIM || G.muted) return;
   const ac = AU.ac, s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime + 0.35;
   s.buffer = AU.nb; f.type = 'lowpass'; f.frequency.value = 220; g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
-  s.connect(f); f.connect(g); g.connect(AU.master); s.start(t); s.stop(t + 1.7);
+  s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(t); s.stop(t + 1.7);
 }
 function sfxCrash(k) {
   if (!AU.ac || SIM) return;
-  const ac = AU.ac, s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime;
-  s.buffer = AU.nb; f.type = 'lowpass'; f.frequency.value = 900; g.gain.setValueAtTime(0.5 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-  s.connect(f); f.connect(g); g.connect(AU.master); s.start(t); s.stop(t + 0.5);
-  beep(90, 0.25, 0.2 * k, 'square');
+  const ac = AU.ac, t = ac.currentTime;
+  const noise = (type, f, vol, dur, at) => { const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = AU.nb; fl.type = type; fl.frequency.value = f; g.gain.setValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); src.connect(fl); fl.connect(g); g.connect(AU.sfx); src.start(t + at, Math.random() * 0.4); src.stop(t + at + dur + 0.02); };
+  noise('lowpass', 700, 0.55 * k + 0.15, 0.35 + 0.2 * k, 0);                 // the crunch
+  noise('lowpass', 160, 0.6 * k + 0.2, 0.5, 0);                              // the thump
+  const o = ac.createOscillator(), g = ac.createGain();                      // metal clank, pitch falling
+  o.type = 'square'; o.frequency.setValueAtTime(420 + 200 * k, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.25);
+  g.gain.setValueAtTime(0.12 * (0.5 + k), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g); g.connect(AU.sfx); o.start(t); o.stop(t + 0.3);
+  if (k > 0.45) for (let i = 0; i < 4; i++) noise('highpass', 6000, 0.12, 0.05, 0.06 + i * 0.05 + Math.random() * 0.03);   // glass
 }
 
 /* ---------- input ---------- */
@@ -1404,6 +1494,9 @@ function store(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
 /* ---------- game states ---------- */
+const OPT = (() => { let o = null; try { o = JSON.parse(load('dd.opt') || 'null'); } catch (e) { } o = o || {};
+  return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big }; })();
+function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
   menu: 0, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
@@ -1560,6 +1653,10 @@ function update(dt) {
   }
   if (G.state === 'title' && G.trackDay && G.trackDay !== today().ymd) { G.mode = 'daily'; loadTrack(); }   // midnight passed: show the new track
   updateParticles(dt);
+  updateDebris(dt);
+  if (G.hitFlash > 0) G.hitFlash -= dt;
+  if (player.spinT > 0) player.spinT -= dt;
+  if (G.track) for (const c of G.track.traffic) if (c.hitT > 0) c.hitT -= dt;
   updateStreaks(dt);
   updateWeather(dt);
   if (THEMES[G.theme].weather === 'snow') updateSnow(dt);
@@ -1744,12 +1841,25 @@ function netRaceTick(dt) {
   NET.sendT -= dt;
   if (NET.sendT > 0) return;
   NET.sendT = 1 / 12;
-  netPresence({ st: 'race', rid: G.netCfg.rid, d: Math.round(G.raceDist), x: Math.round(player.x * 100) / 100, v: Math.round(player.v * 10) / 10, c: G.carIdx, p: G.paint, car: carIndex(G.car), dc: G.decal | 0 });
+  netPresence({ st: 'race', rid: G.netCfg.rid, d: Math.round(G.raceDist), x: Math.round(player.x * 100) / 100, v: Math.round(player.v * 10) / 10, dm: dmgLevel(player.dmg), c: G.carIdx, p: G.paint, car: carIndex(G.car), dc: G.decal | 0 });
 }
 function netToLobby() {
   G.state = 'lobby'; G.mode = 'free';
   netPresence({ st: 'lobby', cfg: null });
   garageCar(); loadTrack();
+}
+function bumpPlayers(p, pz, tr, dt) {
+  if (p.bumpT > 0) { p.bumpT -= dt; return; }
+  for (const o of netOpponents()) {
+    let dz = o.z - pz; if (dz > tr.length / 2) dz -= tr.length; else if (dz < -tr.length / 2) dz += tr.length;
+    const dx = p.x - o.x;
+    if (Math.abs(dz) > 280 || Math.abs(dx) > 0.36) continue;
+    const side = dx >= 0 ? 1 : -1;
+    p.x += side * 0.1; p.vy = side * 3;
+    if (dz > 60 && p.v > o.v) { p.v = o.v * 0.96; impact(clamp((p.v - o.v) / 20 + 0.25, 0.2, 0.7), -side, PAINTS[o.paint]); }
+    else impact(0.2, -side, PAINTS[o.paint]);
+    p.bumpT = 0.45; return;
+  }
 }
 /* other racers in my race, smoothed between presence updates */
 function netOpponents() {
@@ -1763,7 +1873,7 @@ function netOpponents() {
     if (!r || r.pr !== pr) { r = { pr, at: now, d: num(pr.d, 0, 1e9, 0), x: num(pr.x, -3, 3, 0), v: num(pr.v, 0, 120, 0) }; NET.remote.set(q.peer, r); }
     const d = r.d + (pr.st === 'race' ? r.v * UNITS_PER_M * Math.min(0.4, (now - r.at) / 1000) : 0);
     const ci = num(pr.car, 0, CARS.length - 1, num(pr.c, 0, CARS.length - 1, 0)) | 0;
-    out.push({ z: ((3.4 * SEG_L + d) % tr.length + tr.length) % tr.length, x: r.x, car: CARS[ci], paint: num(pr.p, 0, PAINTS.length - 1, 0) | 0, dc: num(pr.dc, 0, DECALS.length - 1, 0) | 0, name: cleanName(pr.n) || 'RACER', col: '#9ad8ff', d });
+    out.push({ v: r.v, dmg: num(pr.dm, 0, 3, 0) | 0, z: ((3.4 * SEG_L + d) % tr.length + tr.length) % tr.length, x: r.x, car: CARS[ci], paint: num(pr.p, 0, PAINTS.length - 1, 0) | 0, dc: num(pr.dc, 0, DECALS.length - 1, 0) | 0, name: cleanName(pr.n) || 'RACER', col: '#9ad8ff', d });
   }
   return out;
 }
@@ -2684,7 +2794,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>
