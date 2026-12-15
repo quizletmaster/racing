@@ -16,6 +16,9 @@ An 8-bit racer with the camera behind the car. Every day there is a new track, a
 | P / Esc | Pause a solo race |
 | G | Ghost car on or off |
 | C | Copy your result after a race |
+| N | Change your racer name (on the leaderboard screen) |
+
+**Controllers** (Xbox or PlayStation layout): stick or d-pad steers, RT or A is gas, LT or X brakes, Start pauses. In menus the d-pad or stick moves, A picks and B goes back. Inside the claude.ai frame the browser may not allow controllers; they work when the game is opened on its own.
 
 Phones and tablets get on-screen buttons. The speedometer moves to the top of the screen so the buttons don't cover it.
 
@@ -87,7 +90,52 @@ How it works: each player shares a small status (name, car, distance raced, lane
 - **Chiptune music.** Each theme has its own looping 8-bar tune, made in code with no audio files.
 - **Near misses.** Passing traffic very closely without touching shows CLOSE!, gives a small speed kick and builds a combo.
 
+## Coins and the garage
+
+You earn coins every race:
+
+| For | Coins |
+|---|---|
+| Finishing | 10 + 5 per lap |
+| First daily finish of the day | 50 |
+| Streak (on that first daily finish) | 10 per day, up to 100 |
+| New personal best | 25 |
+| Medals (first time you reach each one on a track) | bronze 25, silver 50, gold 100 (half in Free Run) |
+| Close calls | 3 each, up to 60 |
+| Online races | 10 for finishing, plus 40 / 25 / 15 for 1st / 2nd / 3rd |
+
+The garage sells:
+
+- **Cars:** Pip and Aster are free. Hauler costs 300, Ridge 400, Brute 600 and Vela GT 900.
+- **Paint:** 4 colours are free, plus each car's own colour. The others cost 40 each.
+- **Decals:** Stripes 80, Number 7 100, Checker 120 and Bolt 150.
+- **Upgrades:** Engine, Grip and Boost, 3 levels each, costing 120, 250 and 450 per level. **Upgrades only count in Free Run**, so the daily race and online rooms stay fair. If the daily race or an online host picks a car you don't own, you get it on loan for that race.
+
+Everything is saved in your browser.
+
+## Medals
+
+Every track has bronze, silver and gold target times, shown before the race starts. To work them out, the game runs a careful driver round that exact track off-screen, with your car, traffic and weather. A clean run gets silver and gold needs a very tidy run. The tuning may need adjusting after real playtesting.
+
+## Free Run menu
+
+Free Run opens a track picker with a card for each of the 5 tracks, showing a picture, your best time and medal. You also pick:
+
+- **Laps:** 1 to 5.
+- **Traffic:** Off, Light, Normal or Heavy.
+- **Weather:** Clear, Night or Storm. Snow gets a blizzard, and Neon City has Night and Storm.
+- **Track code:** type one, or press left or right for a random one.
+
+Night darkens everything, adds stars and the moon, and turns on headlights and taillights. Storms add rain, spray and lightning, and lower grip by 12%. The host of an online room picks traffic and weather too. The daily race is always Normal traffic in clear weather.
+
+## Daily leaderboard
+
+LEADERBOARD on the title screen shows today's times from everyone who has access to the artifact. Press Enter to race today's leader's ghost.
+
+- **Posting:** your best daily time and its ghost are posted under your racer name, never your account name. Press N to change your name or turn posting off. Turning it off removes your entry.
+- **Who can post:** it uses the artifact's shared storage, so posting needs Contributor access or higher. Viewers can read the board but can't post.
+- **Fair play:** impossible times are ignored. The owner of the artifact can delete any entry, which is the only real protection against someone faking a time.
+
 ## Next steps
 
-8. Garage progression: coins, unlocks and upgrades
-10. Daily leaderboard and the day's best run as a ghost car
+More tracks and themes, car damage, a season ladder for online rooms.
