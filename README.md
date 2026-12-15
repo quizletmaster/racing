@@ -1,5 +1,7 @@
 # Daily Dash
 
+![Daily Dash](thumb.png)
+
 An 8-bit racer with the camera behind the car. Every day there is a new track, and everyone in the world gets the same one. It is one HTML file with no build step and no downloads, so open `index.html` in a browser to play.
 
 ## Controls
@@ -38,7 +40,7 @@ Phones and tablets get on-screen buttons. The speedometer moves to the top of th
    | Hauler | van | keeps the most speed in crashes | slowest to 100 |
 
    The sprites are drawn in code as rear-view pixel art. They're built from real proportions: width, roof height, ground clearance, wheel size, tyre width, glass height and how much narrower the roof is than the body. Each car has five steering frames, brake lights with a centre third brake light, and 11 paint colours.
-4. **Seeded track generator with a 5-theme daily rotation.** The same key always builds the same track: `DAILY-YYYY-MM-DD` for the daily race, or a 4-letter code for Free Run. That same function is what online rooms will use. The theme rotates every day:
+4. **Seeded track generator with an 8-place daily rotation.** The same key always builds the same track: `DAILY-YYYY-MM-DD` for the daily race, or a 4-letter code for Free Run. That same function is what online rooms will use. The theme rotates every day:
 
    | Day | Theme | Character |
    |---|---|---|
@@ -47,6 +49,11 @@ Phones and tablets get on-screen buttons. The speedometer moves to the top of th
    | 3 | Sunset Coast | fast sweepers, palms, a sun over the sea |
    | 4 | Pine Valley | rolling hills and mixed corners |
    | 5 | Neon City | night streets with sharp corners; building walls stop you hard |
+   | 6 | Volcano Ridge | lava fields, glowing rocks, falling embers; tight and hilly |
+   | 7 | Maple Hollow | golden fields and red and orange maples; wet leaves cost a little grip |
+   | 8 | Lunar Loop | grey craters under a starry sky with the Earth overhead; very little grip |
+
+   The first three daily tracks (13 to 15 December 2026) kept the old 5-place order, so old times and ghosts still match. From 16 December the rotation runs through all 8.
 
    Each theme has its own sky, mountains, roadside scenery, road colours, grip level and type of road. Sharp corners get chevron warning signs.
 
@@ -54,7 +61,7 @@ A race is 2 laps, roughly 60–90 seconds. Your best time for each track is save
 
 ## Testing a specific track
 
-- `?theme=0..4` opens Free Run on that theme.
+- `?theme=0..7` opens Free Run on that theme.
 - `?code=ABCD` sets the Free Run track code.
 - `?car=pip|aster|vela|brute|ridge|hauler` picks the car.
 - `?state=race&auto=1` lets the autopilot drive.
@@ -77,7 +84,7 @@ Online racing uses the **room** feature of Claude artifacts. It only connects in
 4. Everyone in the lobby gets the same 3-2-1 countdown on the same track, generated from the room code and race id, and sees the others' cars with name tags plus a live **POS** counter.
 5. The results table fills in as people finish. Press Enter to go back to the lobby, where the host can start a rematch. Anyone who arrives mid-race joins the next one.
 
-How it works: each player shares a small status (name, car, distance raced, lane, speed and finish time) about 12 times a second, and the game smooths other cars between updates. Cars pass through each other; there are no collisions between players yet. Your friends need access to the artifact to join, so share it with them from its page on claude.ai.
+How it works: each player shares a small status (name, car, distance raced, lane, speed and finish time) about 12 times a second, and the game smooths other cars between updates. Players can bump each other. Your friends need access to the artifact to join, so share it with them from its page on claude.ai.
 
 ## Small extras
 
@@ -119,14 +126,15 @@ Every track has bronze, silver and gold target times, shown before the race star
 
 ## Free Run menu
 
-Free Run opens a track picker with a card for each of the 5 tracks, showing a picture, your best time and medal. You also pick:
+Free Run opens a track picker that scrolls through all 8 tracks, showing a picture, your best time and medal. You also pick:
 
 - **Laps:** 1 to 5.
 - **Traffic:** Off, Light, Normal or Heavy.
 - **Weather:** Clear, Night or Storm. Snow gets a blizzard, and Neon City has Night and Storm.
 - **Track code:** type one, or press left or right for a random one.
+- **Rivals:** off, or 3 or 5 CPU rivals on easy, medium or hard.
 
-Night darkens everything, adds stars and the moon, and turns on headlights and taillights. Storms add rain, spray and lightning, and lower grip by 12%. The host of an online room picks traffic and weather too. The daily race is always Normal traffic in clear weather.
+Volcano Ridge's storm is an ash storm, and Lunar Loop has no weather at all. Night darkens everything, adds stars and the moon, and turns on headlights and taillights. Storms add rain, spray and lightning, and lower grip by 12%. The host of an online room picks traffic and weather too. The daily race is always Normal traffic in clear weather.
 
 ## Daily leaderboard
 
@@ -136,6 +144,57 @@ LEADERBOARD on the title screen shows today's times from everyone who has access
 - **Who can post:** it uses the artifact's shared storage, so posting needs Contributor access or higher. Viewers can read the board but can't post.
 - **Fair play:** impossible times are ignored. The owner of the artifact can delete any entry, which is the only real protection against someone faking a time.
 
-## Next steps
+## Crashes and damage
 
-More tracks and themes, car damage, a season ladder for online rooms.
+Hits throw pieces of your car across the road: paint chips, black trim and glass. The screen flashes and shakes, the sound has a crunch, a thump and breaking glass, and phones buzz. Your car gets visibly dented over the race, and a hard hit spins it out. Traffic you hit wobbles and brakes. Screen shake and vibration can be turned off in Settings.
+
+## CPU rivals
+
+Rivals drive the track's ideal line at a skill level and are paced against **your** car's medal times, so they stay fair whatever you drive:
+
+| Level | Finishes around |
+|---|---|
+| Easy | between bronze and silver |
+| Medium | silver |
+| Hard | between silver and gold |
+
+They slow for traffic and change lanes to get past, close up a little when far behind, and can be bumped (they get dented too). A **POS** counter shows your place, and the finish screen lists everyone's times. Winning pays 40 coins (25 for 2nd, 15 for 3rd), halved in Free Run.
+
+## Career
+
+CAREER on the title screen has three cups of four events: **Rookie**, **Pro** and **Legend**. Each event sets the place, laps, traffic, weather and rivals, and has a goal: finish in the top 3, win, or beat the silver or gold time. Meeting a goal the first time pays 60 to 500 coins, and finishing every event in a cup opens the next one. Your garage upgrades count in Career.
+
+## Weekly challenge
+
+WEEKLY is one track, one car and 5 hard rivals over 3 laps, the same for everyone from Monday to Sunday. Finishing it pays 40 coins once a week, and winning pays 150 once a week. Upgrades don't count, so it's a fair fight.
+
+## Achievements and profile
+
+PROFILE shows your stats (races, wins, distance, top speed, gold medals, close calls, best combo, crashes, best streak, coins earned, career and places) and 22 achievements, such as *Clean Run* (2+ laps without a hit), *Needle Threader* (a close-call combo of 5), *Globetrotter* (finish in all 8 places) and *Legend* (all 12 career events). Each one pays coins once and pops up a banner when you earn it.
+
+## Settings
+
+Music and sound volume, km/h or mph, screen shake, vibration, first-race tips, big touch buttons, minimap, racer name and a reset. Phones held upright get a "turn sideways" prompt, which can be dismissed.
+
+## Minimap
+
+A small map in the corner draws the lap from the track's corners and shows you (green), rivals (orange), online players (pink) and your ghost (blue). It can be turned off in Settings.
+
+## Ideas for later
+
+Brainstormed and not built yet, roughly from quickest to biggest:
+
+- **Horn** (H) and a **rear-view mirror** strip at the top of the screen.
+- **Photo mode:** pause, hide the HUD, move the camera, save a PNG.
+- **Daily twists:** a random rule some days, such as mirrored track, everyone in the Hauler, double traffic or a boost-pad bonanza.
+- **Drift scoring:** points for sliding through corners at the grip limit, with its own leaderboard.
+- **Jumps:** crests that lift the car off the road, with air-time coins.
+- **Arcade mode:** checkpoints add time to a countdown clock, classic arcade style.
+- **Replays:** watch your best run back from a chase or TV camera.
+- **Weekly leaderboard:** a shared board for the weekly challenge (needs a new storage rule).
+- **Seasons and ranks for online rooms:** points from online races, ranks from Bronze to Diamond, reset every month.
+- **Missions:** small daily jobs such as "10 close calls in Neon City" for coins.
+- **More cars:** a kei car, a rally car with good off-road grip, and a secret one unlocked by the Legend achievement.
+- **More places:** a rainy Tokyo-style expressway, a beach boardwalk and a frozen lake with ice-road physics.
+- **Car colours from photos:** pick a paint from any picture.
+- **Tournaments:** a 4-race cup in an online room with points per finish.

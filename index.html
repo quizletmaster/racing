@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Dash</title>
+<link rel="artifact-thumbnail" href="thumb.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Pick one of six pixel-art cars and race two laps of a new seeded track every day, rotating through snowy, desert, sunset coast, forest and neon city themes. Dodge traffic, hit boost pads and beat your checkpoint splits, race your own ghost, keep a daily streak and copy an emoji result to share, or create an online room with a 4-letter code and race friends live. Earn coins to unlock cars, paints, decals and upgrades, chase bronze, silver and gold medal times, pick tracks, traffic, night or storm in Free Run, and top the shared daily leaderboard. Works with a controller.">
+<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Race a new seeded track every day across eight places: snowy pass, desert dunes, sunset coast, pine valley, neon city, volcano ridge, autumn maple lanes and a lunar loop. Race CPU rivals, play a 12-event career over three cups, take on a weekly challenge against hard rivals, or create an online room with a 4-letter code and race friends live. Dodge traffic, watch parts fly in crashes, beat your ghost and checkpoint splits, earn coins for cars, paints, decals and upgrades, chase bronze, silver and gold medals, unlock 22 achievements, use the minimap, and top the shared daily leaderboard. Works with a controller and on phones.">
 <style>
   html, body { margin: 0; height: 100%; background: #07060d; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -1044,6 +1045,7 @@ function drawRoadRows(seg, p1, p2, fogLv, maxY, th) {
 }
 
 function render() {
+  LABELS.length = 0;
   const tr = G.track, th = THEMES[G.theme], art = ART[G.theme], p = player;
   const N = tr.N;
   const camZ = p.pos;
@@ -1110,6 +1112,7 @@ function render() {
   }
   atmosphere(th);
   // player car
+  flushLabels();
   drawSpeedLines();
   drawPlayer(pSeg);
   drawParticles();
@@ -1169,7 +1172,7 @@ function drawWorldCar(seg, c) {
   if (c.ghost) ctx.globalAlpha = 0.5;
   drawClipped(sp.img, x, y, dw, sp.h * k, seg.clip);
   if (!c.ghost && isNight() && sy - LIGHT_H[c.car.style] * PPM * k < seg.clip) TAILS.push({ x: x + dw / 2, y: sy - LIGHT_H[c.car.style] * PPM * k, w: sp.bw * k });
-  if (c.name && dw > 16 && y - 8 < seg.clip) text(ctx, c.name, Math.round(x + dw / 2), Math.round(y - 8), c.col || '#ffffff', 1, 'center');
+  if (c.name && dw > 16 && y - 8 < seg.clip) LABELS.push([c.name, Math.round(x + dw / 2), Math.round(y - 8), c.col || '#ffffff']);
   ctx.globalAlpha = 1;
 }
 function raceState() { return G.state === 'paused' ? G.pauseFrom : G.state; }
@@ -1228,6 +1231,17 @@ function updateSnow(dt) {
   for (const f of (G.weather === 2 ? flakes.concat(FLAKES2) : flakes)) { f.y += (f.v + player.v * 0.6 * f.s) * dt; f.x += (drift * f.s + Math.sin(f.y * 0.05) * 6) * dt; if (f.y > H) { f.y = -2; f.x = Math.random() * W; } f.x = (f.x + W) % W; }
 }
 function drawAsh() { for (let i = 0; i < flakes.length; i += 3) { const f = flakes[i]; ctx.fillStyle = i % 2 ? '#ff8a2a' : '#7a6a6a'; ctx.fillRect(f.x | 0, f.y | 0, 1, 1); } }
+/* name tags over rivals and online players: nearest first, and a tag that would overlap a nearer one is skipped */
+const LABELS = [];
+function flushLabels() {
+  const used = [];
+  for (let i = LABELS.length - 1; i >= 0; i--) {
+    const [t, x, y, col] = LABELS[i], w = textW(t, 1) + 2, r = [x - w / 2, y - 1, w, 8];
+    if (used.some(u => r[0] < u[0] + u[2] && u[0] < r[0] + r[2] && r[1] < u[1] + u[3] && u[1] < r[1] + r[3])) continue;
+    used.push(r); text(ctx, t, x, y, col, 1, 'center');
+  }
+  LABELS.length = 0;
+}
 function drawSnow() { ctx.fillStyle = '#ffffff'; for (const f of (G.weather === 2 ? flakes.concat(FLAKES2) : flakes)) ctx.fillRect(f.x | 0, f.y | 0, f.s, f.s); }
 
 /* ---------- HUD ---------- */
