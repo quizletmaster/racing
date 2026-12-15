@@ -1051,6 +1051,7 @@ function worldCars() {
   const tr = G.track, t = trafficTime(), out = [];
   for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane + (c.hitT > 0 ? Math.sin(c.hitT * 18) * 0.06 * c.hitT + c.hitSide * 0.04 * (0.8 - c.hitT) : 0), car: c.car, paint: c.paint, brake: c.hitT > 0, turn: c.hitT > 0.3 ? c.hitSide : 0 });
   const gh = ghostCar(); if (gh) out.push(gh);
+  for (const r of G.rivals) out.push({ z: ((3.4 * SEG_L + r.d) % tr.length + tr.length) % tr.length, x: r.x, car: r.car, paint: r.paint, dc: r.dc, name: r.name, col: '#ffb070', brake: r.brake, turn: Math.abs(r.lane - r.x) > 0.05 ? Math.sign(r.lane - r.x) : 0, dmg: dmgLevel(r.dmg) });
   if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) out.push(o);
   return out;
 }
@@ -1137,6 +1138,7 @@ function drawHUD() {
 
 const MENU_BOX = { x: 4, y: 34, w: 30, h: 11 };
 function drawPos() {
+  if (G.rivals.length && !G.online) { const rows = raceRows(), pos = rows.findIndex(r => r.me) + 1, y = G.touch ? 49 : 34; panel(4, y, 52, 12); text(ctx, 'POS ' + pos + '/' + rows.length, 8, y + 3, '#ffd23a', 1); return; }
   if (!G.online || !G.netCfg) return;
   const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1, y = G.touch ? 49 : 34;
   if (rows.length > 1) { panel(4, y, 52, 12); text(ctx, 'POS ' + pos + '/' + rows.length, 8, y + 3, '#ffd23a', 1); }
@@ -1261,6 +1263,7 @@ function driveStep(dt, inp) {
     }
   }
   if (G.online && G.mode === 'room' && G.state === 'race' && !SIM) bumpPlayers(p, pz, tr, dt);
+  if (G.rivals.length && G.state === 'race' && !SIM) bumpRivals(p, pz, tr, dt);
   if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 2.2);
   // smoke and dust
   if (p.carScreen && Math.random() < dt * 60) {
@@ -1505,7 +1508,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -1516,11 +1519,12 @@ function today() {
   return { ymd, num: n + 1, theme: ((n % 5) + 5) % 5, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
-function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : 'FREE-' + G.freeCode; }
+function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : 'FREE-' + G.freeCode; }
 /* what the coming race is: daily = fixed (normal traffic, clear, 2 laps); free = your menu picks; room = the host's */
 function raceCfg() {
   if (G.mode === 'room') return { theme: G.netCfg.theme, laps: G.netCfg.laps, traffic: G.netCfg.traffic, weather: G.netCfg.weather };
   if (G.mode === 'preview') return G.previewCfg;
+  if (G.mode === 'career') { const e = CAREER[G.careerIdx]; return { theme: e.theme, laps: e.laps, traffic: e.traffic, weather: e.weather }; }
   if (G.mode === 'free') return { theme: G.freeTheme, laps: G.freeLaps, traffic: G.freeTraffic, weather: G.freeWeather };
   const th = today().theme;
   return { theme: th, laps: THEMES[th].laps, traffic: 2, weather: 0 };
@@ -1555,6 +1559,7 @@ function startRace() {
   G.best = readBest();
   G.ghost = G.online ? null : (G.mode === 'daily' && G.ghostTop) ? G.ghostTop : readGhost();
   G.medalT = G.online ? null : medalTimes();
+  setupRivals();
   G.medal = 0; G.medalUp = 0; G.earned = 0; G.earnItems = [];
   G.tipsOn = !G.online && OPT.tips && !load('dd.tut'); G.tipDone = {}; G.tip = ''; G.tipT = 0; G.tipGap = 0;
   G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
@@ -1598,6 +1603,9 @@ function update(dt) {
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
     driveStep(dt, autopilot());
+  } else if (st === 'career') {
+    for (const n of nav) { if (G.state !== 'career') break; careerNav(n); }
+    driveStep(dt, autopilot());
   } else if (st === 'settings') {
     for (const n of nav) { if (G.state !== 'settings') break; settingsNav(n); }
     driveStep(dt, autopilot());
@@ -1620,6 +1628,7 @@ function update(dt) {
     driveStep(dt, G.auto ? autopilot() : readDrive());
     G.raceTime += dt;
     G.raceDist += player.travel - before;
+    if (G.rivals.length) rivalsStep(dt);
     if (!G.online) { G.recT -= dt; if (G.recT <= 1e-9) { G.recT += 0.1; G.rec.d.push(Math.round(G.raceDist)); G.rec.x.push(Math.round(player.x * 100) / 100); } }
     const lapNow = Math.floor((G.raceDist - SEG_L * 0.6) / G.track.length) + 1;
     if (lapNow > player.lap) {
@@ -1643,7 +1652,7 @@ function update(dt) {
       if (n === 'up') G.pauseSel = (G.pauseSel + 2) % 3;
       if (n === 'down') G.pauseSel = (G.pauseSel + 1) % 3;
       if (n === 'back' || n === 'pause') { G.state = G.pauseFrom; break; }
-      if (n === 'ok') { if (G.pauseSel === 0) G.state = G.pauseFrom; else if (G.pauseSel === 1) startRace(); else toTitle(); break; }
+      if (n === 'ok') { if (G.pauseSel === 0) G.state = G.pauseFrom; else if (G.pauseSel === 1) startRace(); else exitRace(); break; }
     }
   } else if (st === 'online') {
     for (const n of nav) if (n === 'back') hideNet(true);
@@ -1657,8 +1666,9 @@ function update(dt) {
     for (const n of nav) if (n === 'ok' || n === 'back') netToLobby();
   } else if (st === 'finish') {
     G.postT += dt;
+    if (G.rivals.length) rivalsStep(dt);
     driveStep(dt, { steer: autopilot().steer, throttle: 0, brake: 0.35, analog: true });
-    for (const n of nav) { if (n === 'ok') startRace(); if (n === 'back') toTitle(); }
+    for (const n of nav) { if (n === 'ok') startRace(); if (n === 'back') exitRace(); }
   }
   if (G.state === 'title' && G.trackDay && G.trackDay !== today().ymd) { G.mode = 'daily'; loadTrack(); }   // midnight passed: show the new track
   updateParticles(dt);
@@ -1686,12 +1696,13 @@ function finishRace() {
   if (G.mode === 'daily' && !G.online) bumpStreak();
   if (G.tipsOn) { store('dd.tut', '1'); G.tipsOn = false; }
   if (G.medalT) G.medal = medalTier(total, G.medalT);
+  if (!G.online) finishRivals(total);
   awardCoins();
   if (G.mode === 'daily' && !G.online && typeof lbPost === 'function') lbPost();
   if (G.online) netPresence({ st: 'done', ft: Math.round(total * 1000) / 1000, d: Math.round(G.raceLen) });
   beep(660, 0.12, 0.15); setTimeout(() => beep(880, 0.12, 0.15), 130); setTimeout(() => beep(1320, 0.3, 0.15), 260);
 }
-function toTitle() { G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; garageCar(); loadTrack(); }
+function toTitle() { G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; G.rivals = []; garageCar(); loadTrack(); }
 
 
 /* ---------- online rooms ----------
@@ -2164,6 +2175,12 @@ const titleCase = s => s.split(' ').map(w => w.length <= 2 ? w : w[0] + w.slice(
 function ordinal(n) { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
 function shareText() {
   const th = THEMES[G.theme], em = THEME_EMOJI[th.id] || '', car = titleCase(G.car.name), out = [];
+  if (G.rivals.length && G.state === 'finish') {
+    out.push('Daily Dash ' + (G.mode === 'career' ? 'career' : 'free run') + ' ' + em + ' ' + titleCase(th.name));
+    out.push('\uD83C\uDFC1 ' + ordinal(G.place) + ' of ' + (G.rivals.length + 1) + ' \u00B7 \u23F1\uFE0F ' + fmtTime(G.finalTime) + ' \u00B7 ' + car);
+    if (G.careerResult && G.careerResult.passed) out.push('\u2705 goal met');
+    return out.join('\n');
+  }
   if (G.state === 'netres') {
     const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1;
     out.push('Daily Dash online ' + em + ' ' + titleCase(th.name));
@@ -2324,7 +2341,8 @@ function loadSave() {
     cars: Array.isArray(s.cars) ? s.cars.filter(id => ids.includes(id)) : ['pip', 'aster'],
     paints: Array.isArray(s.paints) ? s.paints.filter(v => Number.isInteger(v) && v >= 0 && v < PAINTS.length) : [0, 1, 5, 6, 7],
     decals: Array.isArray(s.decals) ? s.decals.filter(v => Number.isInteger(v) && v >= 0 && v < DECALS.length) : [0],
-    up: {}, paid: (s.paid && typeof s.paid === 'object') ? s.paid : {}, medals: (s.medals && typeof s.medals === 'object') ? s.medals : {}
+    up: {}, paid: (s.paid && typeof s.paid === 'object') ? s.paid : {}, medals: (s.medals && typeof s.medals === 'object') ? s.medals : {},
+    career: (s.career && typeof s.career === 'object') ? s.career : {}
   };
   for (const id of ids) { const u = s.up && s.up[id]; if (u) out.up[id] = { e: clamp(u.e | 0, 0, 3), g: clamp(u.g | 0, 0, 3), b: clamp(u.b | 0, 0, 3) }; }
   for (const req of ['pip', 'aster']) if (!out.cars.includes(req)) out.cars.push(req);
@@ -2335,9 +2353,9 @@ function saveGame() { store('dd.save', JSON.stringify(SAVE)); }
 function ownsCar(i) { return SAVE.cars.includes(CARS[i].id); }
 function nextOwnedCar(i, d) { for (let k = 1; k <= CARS.length; k++) { const j = ((i + d * k) % CARS.length + CARS.length) % CARS.length; if (ownsCar(j)) return j; } return i; }
 function carIndex(car) { return CARS.findIndex(c => c.id === car.id); }
-/* upgrades count only in Free Run, so the daily race and online rooms stay fair */
+/* upgrades count in Free Run and Career only, so the daily race and online rooms stay fair */
 function effCar(base, force) {
-  if (!force && G.mode !== 'free') return base;
+  if (!force && G.mode !== 'free' && G.mode !== 'career') return base;
   const u = SAVE && SAVE.up[base.id];
   if (!u || (!u.e && !u.g && !u.b)) return base;
   return Object.assign({}, base, { torque: base.torque * (1 + UPG.e[u.e]), grip: base.grip * (1 + UPG.g[u.g]), boostK: 1 + UPG.b[u.b] });
@@ -2350,6 +2368,8 @@ function pruneSave() {
 }
 function awardCoins() {
   const items = [], add = (l, n) => { if (n > 0) items.push([l, n]); };
+  if (G.careerResult && G.careerResult.first) add('CAREER', G.careerResult.reward);
+  if (G.rivals.length && !G.online) add(ordinal(G.place).toUpperCase() + ' PLACE', Math.round(([0, 40, 25, 15][G.place] || 5) * (G.mode === 'free' ? 0.5 : 1)));
   if (G.online) {
     const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1;
     add('FINISH', 10);
@@ -2470,19 +2490,20 @@ function buildThumbs() {
 }
 function openFree() { G.state = 'free'; G.mode = 'free'; G.fRow = G.fRow || 0; loadTrack(); G.freeMedals = null; G.parT = 0.3; }
 function freeChanged() {
-  store('dd.free', JSON.stringify({ theme: G.freeTheme, laps: G.freeLaps, traffic: G.freeTraffic, weather: G.freeWeather, code: G.freeCode }));
+  store('dd.free', JSON.stringify({ theme: G.freeTheme, laps: G.freeLaps, traffic: G.freeTraffic, weather: G.freeWeather, code: G.freeCode, rivals: G.freeRivals }));
   loadTrack(); G.freeMedals = null; G.parT = 0.35;
 }
 function freeNav(n) {
-  if (n === 'up') G.fRow = (G.fRow + 4) % 5;
-  if (n === 'down') G.fRow = (G.fRow + 1) % 5;
+  if (n === 'up') G.fRow = (G.fRow + 5) % 6;
+  if (n === 'down') G.fRow = (G.fRow + 1) % 6;
   if (n === 'left' || n === 'right') {
     const d = n === 'left' ? -1 : 1;
     if (G.fRow === 0) { G.freeTheme = (G.freeTheme + d + 5) % 5; if (!weatherOpts(G.freeTheme).includes(G.freeWeather)) G.freeWeather = 0; }
     else if (G.fRow === 1) G.freeLaps = clamp(G.freeLaps + d, 1, 5);
     else if (G.fRow === 2) G.freeTraffic = clamp(G.freeTraffic + d, 0, 3);
+    else if (G.fRow === 5) G.freeRivals = (G.freeRivals + d + RIVAL_OPTS.length) % RIVAL_OPTS.length;
     else if (G.fRow === 3) { const o = weatherOpts(G.freeTheme); G.freeWeather = o[(o.indexOf(G.freeWeather) + d + o.length) % o.length]; }
-    else G.freeCode = randCode();
+    else if (G.fRow === 4) G.freeCode = randCode();
     beep(520, 0.04, 0.08); freeChanged();
   }
   if (n === 'ok') { if (G.fRow === 4) askCode(); else startRace(); }
@@ -2520,19 +2541,19 @@ function drawFree() {
     G.hits.push({ x, y, w: 58, h: 66, fn: () => { if (G.freeTheme === i && G.fRow === 0) startRace(); else { G.fRow = 0; if (G.freeTheme !== i) { G.freeTheme = i; if (!weatherOpts(i).includes(G.freeWeather)) G.freeWeather = 0; freeChanged(); } } } });
   }
   text(ctx, THEMES[G.freeTheme].blurb, W / 2, 91, '#9ad8ff', 1, 'center');
-  const rows = [null, ['LAPS', String(G.freeLaps)], ['TRAFFIC', TRAFFIC_NAMES[G.freeTraffic]], ['WEATHER', weatherName(G.freeTheme, G.freeWeather)], ['TRACK CODE', G.freeCode]];
-  for (let r = 1; r < 5; r++) {
-    const y = 101 + (r - 1) * 10, sel = G.fRow === r;
+  const rows = [null, ['LAPS', String(G.freeLaps)], ['TRAFFIC', TRAFFIC_NAMES[G.freeTraffic]], ['WEATHER', weatherName(G.freeTheme, G.freeWeather)], ['TRACK CODE', G.freeCode], ['RIVALS', RIVAL_OPTS[G.freeRivals][2]]];
+  for (let r = 1; r < 6; r++) {
+    const y = 100 + (r - 1) * 9, sel = G.fRow === r;
     if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(80, y - 2, 160, 9); }
     text(ctx, rows[r][0], 86, y, '#9aa0c0', 1);
     text(ctx, (sel ? '< ' : '') + rows[r][1] + (sel ? ' >' : ''), 234, y, '#ffffff', 1, 'right');
     G.hits.push({ x: 80, y: y - 2, w: 160, h: 9, fn: () => { if (G.fRow === r) freeNav(r === 4 ? 'ok' : 'right'); else G.fRow = r; } });
   }
-  if (G.freeMedals) drawMedalLine(143, G.freeMedals);
-  else text(ctx, 'WORKING OUT MEDAL TIMES...', W / 2, 143, '#6a6a88', 1, 'center');
+  if (G.freeMedals) drawMedalLine(147, G.freeMedals);
+  else text(ctx, 'WORKING OUT MEDAL TIMES...', W / 2, 147, '#6a6a88', 1, 'center');
   const hint = G.touch ? (G.fRow === 4 ? 'GAS: TYPE A CODE   <>: RANDOM CODE' : 'TAP A TRACK OR GAS TO RACE   BRAKE: NEXT ROW')
     : G.fRow === 4 ? 'ENTER: TYPE A CODE   <>: RANDOM CODE   ESC: BACK' : 'ENTER: RACE   UP/DN: ROW   <>: CHANGE   ESC: BACK';
-  text(ctx, hint, W / 2, 156, '#e8e8f8', 1, 'center');
+  text(ctx, hint, W / 2, 158, '#e8e8f8', 1, 'center');
   const up = SAVE.up[CARS[G.carIdx].id]; if (up && (up.e || up.g || up.b)) text(ctx, 'YOUR ' + CARS[G.carIdx].name + ' UPGRADES COUNT HERE', W / 2, 167, '#7affa8', 1, 'center');
 }
 
@@ -2844,6 +2865,179 @@ function tipTick(dt) {
 }
 function drawTip() { if (G.tipsOn && G.tipT > 0 && G.tip) { panel(W / 2 - 112, 100, 224, 13, 0.88); ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - 112, 100, 2, 13); text(ctx, G.tip, W / 2, 104, '#fff2a0', 1, 'center'); } }
 
+
+/* ---------- CPU rivals ----------
+   Computer drivers follow the track's ideal speed (the same profile the medal times use) at a skill
+   level, slow for traffic and change lanes to get past, and close or open the gap a little when
+   far from you. They can be bumped like online players. */
+const RIVAL_NAMES = ['VIPER', 'NOVA', 'BLAZE', 'ORBIT', 'RUSH', 'PIXEL', 'TURBO', 'COMET', 'DUSK', 'FLUX'];
+const RIVAL_OPTS = [[0, 0, 'OFF'], [3, 0, '3 EASY'], [5, 0, '5 EASY'], [3, 1, '3 MEDIUM'], [5, 1, '5 MEDIUM'], [3, 2, '3 HARD'], [5, 2, '5 HARD']];
+const SKILL = [0.82, 0.89, 0.955], SKILL_T = [1.08, 0.99, 0.92], SKILL_NAMES = ['EASY', 'MEDIUM', 'HARD'], SKILL_CARS = [[0, 1, 5, 4], [1, 3, 4, 2], [2, 3, 1, 2]];
+const RIVAL_PHYS = {};
+function rivalPhys(car) { if (!RIVAL_PHYS[car.id]) { const st = carStats(car); RIVAL_PHYS[car.id] = { top: st.top / 3.6, acc: 27.78 / (st.t100 || 14) }; } return RIVAL_PHYS[car.id]; }
+function setupRivals() {
+  G.rivals = []; G.place = 0; G.careerResult = null;
+  if (G.online) return;
+  let n = 0, sk = 0;
+  if (G.mode === 'career') { const e = CAREER[G.careerIdx]; n = e.rivals; sk = e.skill; }
+  else if (G.mode === 'free') { n = RIVAL_OPTS[G.freeRivals][0]; sk = RIVAL_OPTS[G.freeRivals][1]; }
+  if (!n) return;
+  const rng = mulberry32(hashStr('RIVALS|' + trackKey() + '|' + n + '|' + sk)), names = RIVAL_NAMES.slice();
+  const profs = {};
+  for (let i = 0; i < n; i++) {
+    const car = CARS[SKILL_CARS[sk][(rng() * 4) | 0]];
+    const nm = names.splice((rng() * names.length) | 0, 1)[0];
+    if (!profs[car.id]) profs[car.id] = speedProfile(car);
+    const row = (i / 2) | 0, lane = i % 2 ? 0.45 : -0.45;
+    G.rivals.push({ name: nm, car, paint: (car.paint + 1 + ((rng() * 9) | 0)) % PAINTS.length, dc: (rng() * DECALS.length) | 0, prof: profs[car.id],
+      k: rivalPace(car, profs[car.id], sk, rng()), d: 220 * (row + 1), x: lane, lane, v: 0, done: false, ft: null, brake: false, laneT: 0, dmg: 0 });
+  }
+}
+/* pace each rival so it finishes near a medal time for YOUR car: easy ~ bronze/silver, medium ~ silver, hard ~ gold */
+function rivalPace(car, prof, sk, r) {
+  const ph = rivalPhys(car), tr = G.track;
+  let t1 = 0; for (let i = 0; i < tr.N; i++) t1 += SEG_L / (Math.max(5, Math.min(prof[i], ph.top)) * UNITS_PER_M);
+  t1 *= G.laps;
+  const par = G.medalT ? G.medalT[3] / MEDAL_K[3] : t1 / SKILL[sk];
+  return clamp(t1 / (par * SKILL_T[sk] * (0.97 + r * 0.06)), 0.6, 1);
+}
+function rivalsStep(dt) {
+  const tr = G.track, L = tr.length, tt = trafficTime(), racing = G.state === 'race';
+  for (const r of G.rivals) {
+    const ph = rivalPhys(r.car), z = ((3.4 * SEG_L + r.d) % L + L) % L, i = Math.floor(z / SEG_L) % tr.N;
+    let target = Math.min(r.prof[i], r.prof[(i + 1) % tr.N], ph.top) * r.k;
+    if (racing && !r.done) { const gap = r.d - G.raceDist; if (gap < -2500) target *= 1.05; else if (gap > 2500) target *= 0.965; }
+    if (r.done) target = 8;
+    // traffic: look ahead in my lane; change lanes, or follow it
+    r.laneT -= dt;
+    let blockV = null, bestGap = -1, bestLane = r.lane;
+    const gapIn = lane => { let g = 1e9, v = 0; for (const c of tr.traffic) if (Math.abs(c.lane - lane) < 0.3) { const dz = ((trafficZ(c, tt, L) - z) % L + L) % L; if (dz < g) { g = dz; v = c.v; } } return [g, v]; };
+    const [g0, v0] = gapIn(r.lane);
+    if (g0 < 900 && r.v > v0) {
+      if (r.laneT <= 0) { for (const ln of [-0.667, 0, 0.667]) { const [gg] = gapIn(ln); if (gg > bestGap) { bestGap = gg; bestLane = ln; } } if (bestLane !== r.lane && bestGap > g0 + 200) { r.lane = bestLane; r.laneT = 0.8; } }
+      if (g0 < 420 && Math.abs(r.x - r.lane) < 0.25) blockV = v0;
+    }
+    if (blockV != null) target = Math.min(target, blockV * 0.97);
+    const acc = ph.acc * clamp(1.45 - 1.15 * r.v / ph.top, 0.12, 1.35);
+    r.brake = r.v > target + 1.5;
+    r.v = r.v < target ? Math.min(target, r.v + acc * dt) : Math.max(target, r.v - 10 * dt);
+    r.x += clamp(r.lane - r.x, -0.9 * dt, 0.9 * dt);
+    r.d += r.v * UNITS_PER_M * dt;
+    if (!r.done && r.d >= G.raceLen) { r.done = true; r.ft = G.raceTime; }
+  }
+}
+function bumpRivals(p, pz, tr, dt) {
+  if (p.bumpT > 0) { p.bumpT -= dt; return; }
+  const L = tr.length;
+  for (const r of G.rivals) {
+    let dz = ((3.4 * SEG_L + r.d) % L + L) % L - pz; if (dz > L / 2) dz -= L; else if (dz < -L / 2) dz += L;
+    const dx = p.x - r.x;
+    if (Math.abs(dz) > 280 || Math.abs(dx) > 0.36) continue;
+    const side = dx >= 0 ? 1 : -1;
+    p.x += side * 0.1; p.vy = side * 3; r.x -= side * 0.08; r.lane = clamp(r.x, -0.8, 0.8); r.dmg = Math.min(1, r.dmg + 0.3);
+    if (dz > 60 && p.v > r.v) { p.v = r.v * 0.96; r.v *= 1.02; impact(clamp((p.v - r.v) / 20 + 0.25, 0.2, 0.7), -side, PAINTS[r.paint]); }
+    else if (dz < -60 && r.v > p.v) { r.v = p.v * 0.95; p.v *= 1.02; impact(0.3, -side, PAINTS[r.paint]); }
+    else { r.v *= 0.97; impact(0.22, -side, PAINTS[r.paint]); }
+    p.bumpT = 0.45; return;
+  }
+}
+function finishRivals(total) {
+  if (!G.rivals.length) { G.place = 0; } else {
+    for (const r of G.rivals) if (!r.done) { const avg = Math.max(1, r.d / Math.max(1, G.raceTime)); r.ft = G.raceTime + (G.raceLen - r.d) / avg; r.done = true; }
+    G.place = 1 + G.rivals.filter(r => r.ft < total).length;
+  }
+  if (G.mode === 'career') {
+    const e = CAREER[G.careerIdx];
+    const passed = e.goal === 'win' ? G.place === 1 : e.goal === 'top3' ? G.place <= 3 : e.goal === 'silver' ? G.medal >= 2 : G.medal >= 3;
+    const first = passed && !SAVE.career[G.careerIdx];
+    if (passed) SAVE.career[G.careerIdx] = 1;
+    G.careerResult = { passed, first, reward: first ? e.reward : 0 };
+  }
+}
+function raceRows() {
+  const rows = G.rivals.map(r => ({ name: r.name, car: r.car.name, d: r.d, done: r.done, ft: r.ft, me: false }));
+  const meDone = G.state === 'finish';
+  rows.push({ name: G.name || 'YOU', car: G.car.name, d: G.raceDist, done: meDone, ft: meDone ? G.finalTime : null, me: true });
+  rows.sort((a, b) => (b.done - a.done) || (a.done ? a.ft - b.ft : b.d - a.d));
+  return rows;
+}
+function drawRivalResults() {
+  panel(W / 2 - 112, 10, 224, 162, 0.88);
+  const pl = G.place, col = pl === 1 ? '#ffd23a' : pl === 2 ? '#dfe4ee' : pl === 3 ? '#e0905a' : '#ffffff';
+  text(ctx, pl === 1 ? 'YOU WON!' : ordinal(pl).toUpperCase() + ' PLACE', W / 2, 14, col, 3, 'center');
+  text(ctx, fmtTime(G.finalTime) + (G.newBest && G.hadBest ? '   NEW BEST!' : '') + (G.medal ? '   ' + MEDAL_NAMES[G.medal] + ' MEDAL' : ''), W / 2, 33, G.medal ? MEDAL_COL[G.medal] : '#c8c8e8', 1, 'center');
+  raceRows().slice(0, 6).forEach((r, i) => {
+    const y = 44 + i * 9, c = r.me ? '#7affa8' : '#ffffff';
+    text(ctx, (i + 1) + '.', W / 2 - 100, y, c, 1); text(ctx, r.name + (r.me ? ' (YOU)' : ''), W / 2 - 86, y, c, 1);
+    text(ctx, r.car, W / 2 + 40, y, '#9aa0c0', 1, 'right'); text(ctx, r.ft != null ? fmtTime(r.ft) : '--', W / 2 + 100, y, c, 1, 'right');
+  });
+  if (G.careerResult) text(ctx, G.careerResult.passed ? 'GOAL MET!' + (G.careerResult.first ? ' +' + G.careerResult.reward + ' COINS' : '') : 'GOAL: ' + goalText(CAREER[G.careerIdx]) + '. TRY AGAIN!', W / 2, 101, G.careerResult.passed ? '#7affa8' : '#ff8a7a', 1, 'center');
+  const w = textW('+' + G.earned + '   TOTAL ', 1) + textW(String(SAVE.coins), 1) + 14, x0 = Math.round(W / 2 - w / 2);
+  coinIcon(x0, 112); text(ctx, '+' + G.earned, x0 + 7, 112, '#ffd23a', 1);
+  const x1 = x0 + 7 + textW('+' + G.earned + '   ', 1); text(ctx, 'TOTAL', x1, 112, '#9aa0c0', 1); drawCoins(x1 + textW('TOTAL ', 1), 112, SAVE.coins);
+  drawShareButton(123);
+  text(ctx, (G.touch ? 'GAS' : 'ENTER') + ': RETRY   ' + (G.touch ? 'MENU' : 'ESC') + ': ' + (G.mode === 'career' ? 'CAREER' : 'MENU'), W / 2, 141, '#ffffff', 1, 'center');
+  text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 153, '#7a80a0', 1, 'center');
+}
+function exitRace() { if (G.mode === 'career') openCareer(); else toTitle(); }
+
+/* ---------- career: three cups of four events; finish a cup's goals to open the next ---------- */
+const CUPS = ['ROOKIE CUP', 'PRO CUP', 'LEGEND CUP'];
+const CAREER = [
+  { cup: 0, theme: 3, laps: 2, traffic: 1, weather: 0, rivals: 3, skill: 0, goal: 'top3', reward: 60 },
+  { cup: 0, theme: 2, laps: 2, traffic: 1, weather: 0, rivals: 3, skill: 0, goal: 'top3', reward: 70 },
+  { cup: 0, theme: 1, laps: 2, traffic: 2, weather: 0, rivals: 0, skill: 0, goal: 'silver', reward: 80 },
+  { cup: 0, theme: 0, laps: 2, traffic: 1, weather: 0, rivals: 3, skill: 0, goal: 'win', reward: 100 },
+  { cup: 1, theme: 4, laps: 2, traffic: 2, weather: 2, rivals: 5, skill: 1, goal: 'top3', reward: 120 },
+  { cup: 1, theme: 3, laps: 2, traffic: 2, weather: 1, rivals: 5, skill: 1, goal: 'top3', reward: 130 },
+  { cup: 1, theme: 1, laps: 2, traffic: 3, weather: 0, rivals: 0, skill: 1, goal: 'silver', reward: 140 },
+  { cup: 1, theme: 2, laps: 3, traffic: 2, weather: 0, rivals: 5, skill: 1, goal: 'win', reward: 200 },
+  { cup: 2, theme: 0, laps: 2, traffic: 2, weather: 2, rivals: 5, skill: 2, goal: 'top3', reward: 220 },
+  { cup: 2, theme: 4, laps: 2, traffic: 3, weather: 0, rivals: 5, skill: 2, goal: 'top3', reward: 240 },
+  { cup: 2, theme: 3, laps: 3, traffic: 1, weather: 0, rivals: 0, skill: 2, goal: 'gold', reward: 300 },
+  { cup: 2, theme: 2, laps: 3, traffic: 2, weather: 1, rivals: 5, skill: 2, goal: 'win', reward: 500 }
+];
+const goalText = e => e.goal === 'win' ? 'WIN THE RACE' : e.goal === 'top3' ? 'FINISH IN THE TOP 3' : e.goal === 'silver' ? 'SILVER TIME OR BETTER' : 'GOLD TIME';
+const cupOpen = c => c === 0 || CAREER.every((e, i) => e.cup !== c - 1 || SAVE.career[i]);
+function openCareer() { G.state = 'career'; G.mode = 'daily'; G.online = false; G.ghostTop = null; garageCar(); loadTrack(); }
+function careerNav(n) {
+  const c = (G.cSel / 4) | 0, r = G.cSel % 4;
+  if (n === 'up') G.cSel = c * 4 + (r + 3) % 4;
+  if (n === 'down') G.cSel = c * 4 + (r + 1) % 4;
+  if (n === 'left') G.cSel = ((c + 2) % 3) * 4 + r;
+  if (n === 'right') G.cSel = ((c + 1) % 3) * 4 + r;
+  if (n === 'ok') { if (!cupOpen(c)) { note('FINISH THE ' + CUPS[c - 1] + ' FIRST'); beep(160, 0.15, 0.1); return; } G.careerIdx = G.cSel; G.mode = 'career'; startRace(); }
+  if (n === 'back') toTitle();
+}
+function tick(x, y) { ctx.fillStyle = '#7affa8'; ctx.fillRect(x, y + 3, 1, 2); ctx.fillRect(x + 1, y + 4, 1, 2); ctx.fillRect(x + 2, y + 3, 1, 2); ctx.fillRect(x + 3, y + 1, 1, 3); ctx.fillRect(x + 4, y, 1, 2); }
+function drawCareer() {
+  ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'CAREER', 6, 4, '#ffd23a', 2);
+  const won = CAREER.filter((e, i) => SAVE.career[i]).length;
+  text(ctx, won + '/' + CAREER.length + ' DONE', 84, 8, '#9aa0c0', 1);
+  drawCoins(W - 5, 6, SAVE.coins, 'right');
+  for (let c = 0; c < 3; c++) {
+    const x = 6 + c * 104, open = cupOpen(c);
+    text(ctx, CUPS[c], x + 50, 21, open ? '#ffd23a' : '#5a5a78', 1, 'center');
+    for (let r = 0; r < 4; r++) {
+      const i = c * 4 + r, e = CAREER[i], y = 30 + r * 23, sel = G.cSel === i;
+      ctx.fillStyle = sel ? (open ? '#ffd23a' : '#6a6a88') : '#2a2440'; ctx.fillRect(x - 1, y - 1, 102, 22);
+      ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(x, y, 100, 20);
+      const dim = !open;
+      text(ctx, (i + 1) + '. ' + THEMES[e.theme].name.split(' ')[0], x + 4, y + 3, dim ? '#5a5a78' : '#ffffff', 1, 'left', null);
+      text(ctx, e.rivals ? (e.goal === 'win' ? 'WIN' : 'TOP 3') + ' VS ' + e.rivals + ' ' + SKILL_NAMES[e.skill] : (e.goal === 'gold' ? 'GOLD' : 'SILVER') + ' TIME', x + 4, y + 12, dim ? '#4a4a66' : '#9ad8ff', 1, 'left', null);
+      if (SAVE.career[i]) tick(x + 92, y + 3);
+      G.hits.push({ x, y, w: 100, h: 20, fn: () => { if (G.cSel === i) careerNav('ok'); else G.cSel = i; } });
+    }
+  }
+  const e = CAREER[G.cSel], c = (G.cSel / 4) | 0;
+  text(ctx, THEMES[e.theme].name + '   ' + e.laps + ' LAPS   TRAFFIC ' + TRAFFIC_NAMES[e.traffic] + '   ' + weatherName(e.theme, e.weather), W / 2, 125, '#c8c8e8', 1, 'center');
+  text(ctx, 'GOAL: ' + goalText(e) + (e.rivals ? ' AGAINST ' + e.rivals + ' ' + SKILL_NAMES[e.skill] + ' RIVALS' : ''), W / 2, 135, '#ffffff', 1, 'center');
+  if (!cupOpen(c)) text(ctx, 'LOCKED: FINISH EVERY ' + CUPS[c - 1] + ' EVENT FIRST', W / 2, 147, '#ff8a7a', 1, 'center');
+  else { const w = drawCoins(W / 2 + 40, 147, e.reward, 'left'); text(ctx, SAVE.career[G.cSel] ? 'DONE. REPLAY ANY TIME' : 'FIRST-TIME REWARD', W / 2 + 34, 147, SAVE.career[G.cSel] ? '#7affa8' : '#9aa0c0', 1, 'right'); }
+  text(ctx, (G.touch ? 'GAS: RACE   BRAKE: NEXT   MENU: BACK' : 'ENTER: RACE   ARROWS: PICK   ESC: BACK') + '   UPGRADES COUNT HERE', W / 2, 163, '#9aa0c0', 1, 'center');
+}
+
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
   const s = 'DAILY DASH', x = Math.round(cx - textW(s, sc) / 2);
@@ -2891,9 +3085,11 @@ function drawCountdown() {
   if (G.ghost && G.ghostOn) text(ctx, G.ghost.name ? 'RACING ' + G.ghost.name + "'S GHOST" : 'RACING YOUR BEST: ' + fmtTime(G.best && G.best.time), W / 2, 130, '#c8c8ff', 1, 'center');
   if (G.medalT) drawMedalLine(140, G.medalT);
   const cfg = raceCfg();
-  if (G.mode !== 'daily') text(ctx, G.laps + (G.laps === 1 ? ' LAP' : ' LAPS') + '   TRAFFIC ' + TRAFFIC_NAMES[cfg.traffic] + '   ' + weatherName(G.theme, cfg.weather), W / 2, 150, '#9aa0c0', 1, 'center');
+  if (G.mode !== 'daily') text(ctx, G.laps + (G.laps === 1 ? ' LAP' : ' LAPS') + '   TRAFFIC ' + TRAFFIC_NAMES[cfg.traffic] + '   ' + weatherName(G.theme, cfg.weather) + (G.rivals.length ? '   ' + G.rivals.length + ' RIVALS' : ''), W / 2, 150, '#9aa0c0', 1, 'center');
+  if (G.mode === 'career') { const e = CAREER[G.careerIdx]; text(ctx, 'GOAL: ' + goalText(e) + '   REWARD ' + e.reward + (SAVE.career[G.careerIdx] ? ' (DONE)' : ''), W / 2, 160, '#ffd23a', 1, 'center'); }
 }
 function drawFinish() {
+  if (G.rivals.length) { drawRivalResults(); return; }
   const daily = G.mode === 'daily';
   panel(W / 2 - 104, 12, 208, 158, 0.88);
   text(ctx, 'FINISH!', W / 2, 16, '#ffd23a', 3, 'center');
@@ -2923,7 +3119,8 @@ function drawFinish() {
   if (daily && typeof lbRank === 'function') { const r = lbRank(); if (r) info = 'RANK ' + r[0] + '/' + r[1] + ' TODAY   ' + info; }
   text(ctx, info, W / 2, 135, '#9ad8ff', 1, 'center');
   text(ctx, G.touch ? 'GAS: RETRY   MENU: QUIT' : 'ENTER: RETRY   ESC: MENU', W / 2, 147, '#ffffff', 1, 'center');
-  text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 159, '#7a80a0', 1, 'center');
+  if (G.careerResult) text(ctx, G.careerResult.passed ? 'GOAL MET!' + (G.careerResult.first ? ' +' + G.careerResult.reward + ' COINS' : '') : 'GOAL: ' + goalText(CAREER[G.careerIdx]) + '. NOT YET', W / 2, 159, G.careerResult.passed ? '#7affa8' : '#ff8a7a', 1, 'center');
+  else text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 159, '#7a80a0', 1, 'center');
 }
 
 function frameDraw() {
@@ -2935,6 +3132,7 @@ function frameDraw() {
   else if (st === 'garage') { drawGarage(); if (G.touch) drawMenuBox(); }
   else if (st === 'board') { drawBoard(); if (G.touch) drawMenuBox(); }
   else if (st === 'settings') { drawSettings(); if (G.touch) drawMenuBox(); }
+  else if (st === 'career') { drawCareer(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -2963,7 +3161,7 @@ function boot() {
   let savedCar = CARS.findIndex(c => c.id === (q.get('car') || load('dd.car')));
   if (savedCar < 0 || (!ownsCar(savedCar) && !q.get('car'))) savedCar = 1;
   setCar(savedCar, readPaint(savedCar));
-  try { const f = JSON.parse(load('dd.free') || 'null'); if (f) { G.freeTheme = clamp(f.theme | 0, 0, 4); G.freeLaps = clamp(f.laps | 0, 1, 5); G.freeTraffic = clamp(f.traffic | 0, 0, 3); G.freeWeather = weatherOpts(G.freeTheme).includes(f.weather) ? f.weather : 0; if (f.code) G.freeCode = String(f.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); } } catch (e) { }
+  try { const f = JSON.parse(load('dd.free') || 'null'); if (f) { G.freeTheme = clamp(f.theme | 0, 0, 4); G.freeLaps = clamp(f.laps | 0, 1, 5); G.freeTraffic = clamp(f.traffic | 0, 0, 3); G.freeWeather = weatherOpts(G.freeTheme).includes(f.weather) ? f.weather : 0; if (f.code) G.freeCode = String(f.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); G.freeRivals = clamp(f.rivals | 0, 0, 6); } } catch (e) { }
   G.freeCode = (q.get('code') || randCode()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || randCode();
   if (q.has('theme')) { G.mode = 'free'; G.freeTheme = clamp(+q.get('theme') | 0, 0, 4); }
   loadTrack();
@@ -2991,7 +3189,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>
