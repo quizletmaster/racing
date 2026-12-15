@@ -1698,9 +1698,105 @@ function getRoom() {
     const c = window.claude;
     roomPromise = (c && typeof c.use === 'function')
       ? Promise.race([Promise.resolve(c.use('room')).catch(() => null), new Promise(r => setTimeout(() => r(null), 15000))])
-      : Promise.resolve(null);
+      : peerLobby();                               // outside Claude (GitHub Pages, a downloaded file): PeerJS
+    roomPromise.then(r => { if (!r) roomPromise = null; });   // let a failed attempt be retried
   }
   return roomPromise;
+}
+
+/* ---------- online outside Claude: PeerJS ----------
+   Players connect to each other directly (WebRTC). The first player in a room claims the room's
+   address and becomes the hub: everyone sends their state to the hub, the hub shares everyone's
+   state back. If the hub leaves, the next player takes the address over. The object returned
+   matches the parts of Claude's room feature that the game uses, so the rest of the code is shared. */
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+function peerConf() {
+  const q = new URLSearchParams(location.search), o = { debug: 0 };
+  if (q.get('peerhost')) { o.host = q.get('peerhost'); o.port = +q.get('peerport') || 9000; o.path = q.get('peerpath') || '/'; o.secure = false; }
+  return o;
+}
+function loadPeerLib() {
+  return new Promise(res => {
+    if (window.Peer) return res(window.Peer);
+    const q = new URLSearchParams(location.search), sc = document.createElement('script');
+    sc.src = q.get('peerlib') || PEER_LIB; sc.onload = () => res(window.Peer || null); sc.onerror = () => res(null);
+    document.head.appendChild(sc); setTimeout(() => res(window.Peer || null), 12000);
+  });
+}
+async function peerLobby() {
+  const Peer = await loadPeerLib();
+  if (!Peer) return null;
+  return { join: name => peerRoom(Peer, name) };
+}
+function peerRoom(Peer, name) {
+  const hubId = 'dailydash-v1-' + name, conf = peerConf();
+  let peer = null, myId = '', isHub = false, hubConn = null, left = false, ready = false, sendT = null, bcastT = null;
+  const conns = new Map(), members = new Map(), listeners = new Set(), errs = new Set();
+  let mine = {}, snapshot = Object.freeze([]);
+  const rebuild = () => {
+    snapshot = Object.freeze([...members.entries()].map(([id, pres]) => Object.freeze({ peer: id, by: null, isMe: id === myId, sameTab: id === myId, kind: 'viewer', guest: false, presence: Object.freeze(pres || {}), updatedAt: Date.now() })));
+    for (const fn of listeners) try { fn({ peers: snapshot, joined: [], left: [], updated: [] }); } catch (e) { }
+  };
+  const safe = v => (v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length < 4096) ? v : {};
+  const broadcast = () => {                      // hub only: everyone's state to everyone, at most ~12 times a second
+    if (bcastT) return;
+    bcastT = setTimeout(() => { bcastT = null; const m = [...members.entries()]; for (const c of conns.values()) if (c.open) try { c.send({ t: 'all', m }); } catch (e) { } }, 80);
+  };
+  const sendMine = () => {
+    if (isHub) { members.set(myId, mine); rebuild(); broadcast(); return; }
+    if (sendT) return;
+    sendT = setTimeout(() => { sendT = null; if (hubConn && hubConn.open) try { hubConn.send({ t: 'p', pres: mine }); } catch (e) { } }, 70);
+  };
+  const becomeHubOrClient = () => new Promise((resolve, reject) => {
+    if (left) return reject(new Error('left'));
+    const tryHub = new Peer(hubId, conf);
+    tryHub.on('open', id => {                    // the address was free: this player is the hub
+      peer = tryHub; myId = id; isHub = true; hubConn = null;
+      members.clear(); members.set(myId, mine); rebuild();          // others re-announce themselves when they reconnect
+      peer.on('connection', c => {
+        c.on('open', () => { conns.set(c.peer, c); broadcast(); });
+        c.on('data', d => { if (d && d.t === 'p') { members.set(c.peer, safe(d.pres)); rebuild(); broadcast(); } });
+        const gone = () => { conns.delete(c.peer); members.delete(c.peer); rebuild(); broadcast(); };
+        c.on('close', gone); c.on('error', gone);
+      });
+      peer.on('disconnected', () => { if (!left) try { peer.reconnect(); } catch (e) { } });
+      resolve();
+    });
+    tryHub.on('error', e => {
+      if (e && e.type === 'unavailable-id') {    // someone already hosts the room: join them
+        try { tryHub.destroy(); } catch (x) { }
+        const me = new Peer(conf);
+        me.on('open', id => {
+          peer = me; myId = id; isHub = false;
+          const c = me.connect(hubId, { reliable: true });
+          let opened = false;
+          c.on('open', () => { opened = true; hubConn = c; c.send({ t: 'p', pres: mine }); members.set(myId, mine); rebuild(); resolve(); });
+          c.on('data', d => { if (d && d.t === 'all' && Array.isArray(d.m)) { members.clear(); for (const [id, pr] of d.m) if (typeof id === 'string') members.set(id, id === myId ? mine : safe(pr)); if (!members.has(myId)) members.set(myId, mine); rebuild(); } });
+          const lost = () => { if (left) return; hubConn = null; try { me.destroy(); } catch (x) { } setTimeout(() => becomeHubOrClient().catch(() => {}), 200 + Math.random() * 900); };
+          c.on('close', lost);
+          me.on('error', er => { if (!opened) { try { me.destroy(); } catch (x) { } if (er && er.type === 'peer-unavailable') setTimeout(() => becomeHubOrClient().then(resolve, reject), 300 + Math.random() * 700); else reject(er); } });
+        });
+        me.on('error', er => { if (!peer) reject(er); });
+      } else { try { tryHub.destroy(); } catch (x) { } reject(e); }
+    });
+  });
+  const room = {
+    name,
+    presence(patch) {
+      const n = Object.assign({}, mine, patch); for (const k in n) if (n[k] === null) delete n[k];
+      mine = n; members.set(myId || '_me', mine); if (ready) sendMine(); return Promise.resolve();
+    },
+    peers: () => snapshot,
+    onPeers(fn, onErr) { listeners.add(fn); if (onErr) errs.add(onErr); setTimeout(() => fn({ peers: snapshot, joined: snapshot, left: [], updated: [] }), 0); return () => listeners.delete(fn); },
+    connected: () => !!peer && !peer.destroyed && (isHub || (hubConn && hubConn.open)),
+    onConnection(fn) { setTimeout(() => fn(room.connected()), 0); return () => { }; },
+    emit: () => Promise.resolve(), on: () => () => { },
+    leave() { left = true; for (const c of conns.values()) try { c.close(); } catch (e) { } try { peer && peer.destroy(); } catch (e) { } return Promise.resolve(); }
+  };
+  return Promise.race([
+    becomeHubOrClient().then(() => { ready = true; members.delete('_me'); members.set(myId, mine); rebuild(); return room; }),
+    new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 12000))
+  ]);
 }
 const cleanName = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 8);
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v)) ? clamp(v, a, b) : d;
@@ -1732,11 +1828,11 @@ async function netJoin(code, name) {
   NET.joining = true; netMsg('CONNECTING...');
   try {
     const lobby = await getRoom();
-    if (!lobby) { netMsg("ONLINE ONLY WORKS IN THE CLAUDE ARTIFACT VERSION OF THE GAME. IT CAN'T CONNECT HERE."); return; }
+    if (!lobby) { netMsg("COULD NOT REACH THE ONLINE SERVER. CHECK YOUR CONNECTION AND TRY AGAIN."); return; }
     if (NET.room) { const old = NET.room; NET.room = null; old.leave().catch(() => {}); }
     let r;
     try { r = await lobby.join('dd-' + code.toLowerCase()); }
-    catch (e) { netMsg(e && e.code === 'not_permitted' ? 'THIS VIEW CANNOT JOIN ROOMS.' : 'COULD NOT JOIN. TRY AGAIN.'); return; }
+    catch (e) { netMsg(e && e.code === 'not_permitted' ? 'THIS VIEW CANNOT JOIN ROOMS.' : e && e.code === 'timeout' ? 'THE ROOM DID NOT ANSWER. TRY AGAIN.' : 'COULD NOT JOIN. TRY AGAIN.'); return; }
     Object.assign(NET, { room: r, code, name, peers: r.peers(), seenRid: null, remote: new Map(), row: 0 });
     if (NET.unsub) NET.unsub();
     NET.unsub = r.onPeers(ch => { NET.peers = ch.peers; }, () => { G.toast = 'CONNECTION LOST'; });
