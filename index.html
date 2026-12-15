@@ -19,6 +19,8 @@
     font: bold 15px monospace; touch-action: none;
   }
   #touch button.on { background: rgba(255,255,255,0.35); }
+  #touch.big button { width: 104px; height: 104px; font-size: 17px; }
+  #touch.big #tRight { left: 130px; } #touch.big #tBrake { right: 130px; } #touch.big #tGas { height: 150px !important; }
   #tLeft  { left: 14px;  bottom: 18px; }
   #tRight { left: 100px; bottom: 18px; }
   #tBrake { right: 100px; bottom: 18px; }
@@ -1118,9 +1120,9 @@ function drawHUD() {
   // speed cluster (touch screens: top centre, so the thumbs keep the corners)
   if (G.touch) { drawTouchCluster(); return; }
   panel(W - 76, H - 34, 72, 30);
-  const kmh = Math.round(p.v * 3.6);
+  const kmh = spdVal(p.v);
   text(ctx, String(kmh), W - 30, H - 30, '#ffffff', 3, 'right');
-  text(ctx, 'KM/H', W - 27, H - 18, '#9aa0c0', 1);
+  text(ctx, spdUnit(), W - 27, H - 18, '#9aa0c0', 1);
   text(ctx, p.v < 0.3 && G.state !== 'race' ? 'N' : String(p.gear), W - 14, H - 30, '#ffd23a', 2);
   const cells = 12, lit = Math.round(clamp((p.rpm - IDLE) / (REDLINE - IDLE), 0, 1) * cells);
   for (let i = 0; i < cells; i++) { ctx.fillStyle = i < lit ? (i >= 10 ? '#ff4040' : i >= 7 ? '#ffd23a' : '#5aff8a') : 'rgba(255,255,255,0.15)'; ctx.fillRect(W - 72 + i * 5, H - 9, 4, 3); }
@@ -1129,6 +1131,7 @@ function drawHUD() {
   if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
   if (G.nmFlash > 0) text(ctx, 'CLOSE!' + (G.nmCombo > 1 ? ' X' + G.nmCombo : ''), W / 2, 88, (G.clock * 10 | 0) % 2 ? '#5af0ff' : '#ffffff', 2, 'center');
   if (G.muted) text(ctx, 'MUTED', 8, H - 10, '#9aa0c0', 1);
+  drawTip();
   drawPos();
 }
 
@@ -1142,8 +1145,8 @@ function drawMenuBox() { panel(MENU_BOX.x, MENU_BOX.y, MENU_BOX.w, MENU_BOX.h, 0
 function drawTouchCluster() {
   const p = player;
   panel(W / 2 - 34, 13, 68, 20);
-  text(ctx, String(Math.round(p.v * 3.6)), W / 2 + 10, 16, '#ffffff', 2, 'right');
-  text(ctx, 'KM/H', W / 2 + 13, 16, '#9aa0c0', 1);
+  text(ctx, String(spdVal(p.v)), W / 2 + 10, 16, '#ffffff', 2, 'right');
+  text(ctx, spdUnit(), W / 2 + 13, 16, '#9aa0c0', 1);
   text(ctx, String(p.gear), W / 2 + 13, 23, '#ffd23a', 1);
   const lit = Math.round(clamp((p.rpm - IDLE) / (REDLINE - IDLE), 0, 1) * 12);
   for (let i = 0; i < 12; i++) { ctx.fillStyle = i < lit ? (i >= 10 ? '#ff4040' : i >= 7 ? '#ffd23a' : '#5aff8a') : 'rgba(255,255,255,0.15)'; ctx.fillRect(W / 2 - 30 + i * 5, 29, 4, 2); }
@@ -1152,6 +1155,7 @@ function drawTouchCluster() {
   if (player.boost > 0 && (G.clock * 8 | 0) % 2) text(ctx, 'BOOST!', W / 2, 74, '#ffd23a', 2, 'center');
   if (G.nmFlash > 0) text(ctx, 'CLOSE!' + (G.nmCombo > 1 ? ' X' + G.nmCombo : ''), W / 2, 88, (G.clock * 10 | 0) % 2 ? '#5af0ff' : '#ffffff', 2, 'center');
   drawPos();
+  drawTip();
   drawMenuBox();
 }
 
@@ -1444,6 +1448,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') { G.ghostOn = !G.ghostOn; store('dd.ghostOn', G.ghostOn ? '1' : '0'); note(G.ghostOn ? 'GHOST ON' : 'GHOST OFF'); }
   if (e.code === 'KeyP') navQ.push('pause');
   if (e.code === 'KeyN' && G.state === 'board') askName();
+  if (e.code === 'KeyX' && G.state === 'board') lbDeleteSel();
   if (e.code === 'KeyC' && (G.state === 'finish' || G.state === 'netres')) copyResult();       // inside the key press, so the clipboard allows it
   if (e.code === 'KeyR' && !G.online && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown' || G.state === 'paused')) startRace();
 });
@@ -1497,6 +1502,7 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 const OPT = (() => { let o = null; try { o = JSON.parse(load('dd.opt') || 'null'); } catch (e) { } o = o || {};
   return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big }; })();
 function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
+const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
   menu: 0, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
@@ -1550,6 +1556,7 @@ function startRace() {
   G.ghost = G.online ? null : (G.mode === 'daily' && G.ghostTop) ? G.ghostTop : readGhost();
   G.medalT = G.online ? null : medalTimes();
   G.medal = 0; G.medalUp = 0; G.earned = 0; G.earnItems = [];
+  G.tipsOn = !G.online && OPT.tips && !load('dd.tut'); G.tipDone = {}; G.tip = ''; G.tipT = 0; G.tipGap = 0;
   G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
   G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0;
   for (const c of G.track.traffic) c.pd = undefined;
@@ -1573,17 +1580,15 @@ function update(dt) {
   if (player.crashT > 0) player.crashT -= dt;
   const st = G.state;
   if (st === 'title') {
+    const items = menuItems(), rows = Math.ceil(items.length / 2);
+    G.menu = Math.min(G.menu, items.length - 1);
     for (const n of nav) {
-      if (n === 'up' || n === 'left') G.menu = (G.menu + 4) % 5;
-      if (n === 'down' || n === 'right') G.menu = (G.menu + 1) % 5;
-      if (n === 'ok') {
-        if (G.menu === 0) { G.mode = 'daily'; startRace(); }
-        else if (G.menu === 1) showNet();
-        else if (G.menu === 2) openFree();
-        else if (G.menu === 3) openGarage();
-        else if (typeof lbOpen === 'function') lbOpen();
-        beep(660, 0.06, 0.1);
-      }
+      if (G.state !== 'title') break;
+      if (n === 'up') G.menu = (G.menu + items.length - 1) % items.length;
+      if (n === 'down') G.menu = (G.menu + 1) % items.length;
+      if (n === 'left' && G.menu >= rows) G.menu -= rows;
+      if (n === 'right' && G.menu + rows < items.length) G.menu += rows;
+      if (n === 'ok') { beep(660, 0.06, 0.1); items[G.menu][1](); }
     }
     driveStep(dt, autopilot());
   } else if (st === 'free') {
@@ -1592,6 +1597,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'settings') {
+    for (const n of nav) { if (G.state !== 'settings') break; settingsNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'board') {
     for (const n of nav) { if (G.state !== 'board') break; boardNav(n); }
@@ -1628,6 +1636,7 @@ function update(dt) {
     }
     if (G.raceDist >= G.raceLen) finishRace();
     if (G.online) netRaceTick(dt);
+    tipTick(dt);
     for (const n of nav) if (n === 'back' || n === 'pause') { if (!G.online) pauseGame(); else if (n === 'back') netToLobby(); }
   } else if (st === 'paused') {
     for (const n of nav) {
@@ -1675,6 +1684,7 @@ function finishRace() {
   G.finalTime = total;
   if (!G.online && G.newBest) { G.rec.d.push(Math.round(G.raceLen)); G.rec.x.push(Math.round(player.x * 100) / 100); saveGhost(); }
   if (G.mode === 'daily' && !G.online) bumpStreak();
+  if (G.tipsOn) { store('dd.tut', '1'); G.tipsOn = false; }
   if (G.medalT) G.medal = medalTier(total, G.medalT);
   awardCoins();
   if (G.mode === 'daily' && !G.online && typeof lbPost === 'function') lbPost();
@@ -2592,7 +2602,7 @@ function drawGarage() {
   // stats, with upgrades included (they only apply in Free Run)
   const ec = effCar(car, true), skey = car.id + '|' + Math.round(ec.torque) + '|' + ec.grip.toFixed(3);
   const st = G.stats[skey] || (G.stats[skey] = carStats(ec));
-  const bars = [['TOP', st.top / 300, st.top + ' KM/H'], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (ec.grip - 0.6) / 0.66, ''], ['OFF-RD', (1.8 - car.off) / 1.5, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']];
+  const bars = [['TOP', st.top / 300, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (ec.grip - 0.6) / 0.66, ''], ['OFF-RD', (1.8 - car.off) / 1.5, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']];
   bars.forEach(([lb, v, val], i) => {
     const y = 92 + i * 9;
     text(ctx, lb, 186, y, '#9aa0c0', 1);
@@ -2625,7 +2635,7 @@ function getCap(name) {
   }
   return capCache[name];
 }
-const LB = { ready: false, db: null, uid: null, canWrite: null, sub: null, day: '', rows: [], loading: false, err: '', t0: 0, posting: false, minT: 0 };
+const LB = { owner: false, ready: false, db: null, uid: null, canWrite: null, sub: null, day: '', rows: [], loading: false, err: '', t0: 0, posting: false, minT: 0 };
 let lbInitP = null;
 function lbInit() {
   if (!lbInitP) lbInitP = (async () => {
@@ -2634,6 +2644,7 @@ function lbInit() {
     if (user) {
       try { LB.uid = await user.id(); } catch (e) { }
       try { LB.canWrite = await user.can('data.write'); } catch (e) { }
+      try { LB.owner = !!(await user.isOwner()); } catch (e) { }
     }
     LB.ready = true;
   })();
@@ -2718,7 +2729,16 @@ function askName() {
 function boardNav(n) {
   if (n === 'back') toTitle();
   else if (n === 'ok') raceLeader();
+  else if (LB.owner && (n === 'up' || n === 'down')) { G.bSel = clamp((G.bSel | 0) + (n === 'up' ? -1 : 1), 0, Math.max(0, Math.min(9, LB.rows.length - 1))); G.delArm = null; }
   else if (n === 'down' && G.touch) askName();
+}
+/* the artifact's owner can remove entries (for example a faked time); the storage rules let only the owner do this */
+function lbDeleteSel() {
+  if (!LB.owner || !LB.db) return;
+  const r = LB.rows[G.bSel | 0]; if (!r) return;
+  if (G.delArm !== r.id) { G.delArm = r.id; note('PRESS X AGAIN TO DELETE ' + r.n); return; }
+  G.delArm = null;
+  LB.db.doc('runs/' + r.id).delete().then(() => { LB.db.doc('runs/' + r.id + '/ghost/latest').delete().catch(() => {}); note('DELETED ' + r.n); }).catch(() => note('COULD NOT DELETE'));
 }
 function drawBoard() {
   ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
@@ -2742,6 +2762,7 @@ function drawBoard() {
   if (msg) text(ctx, msg, W / 2, 80, '#c8c8e8', 1, 'center');
   else {
     text(ctx, '#', 34, 32, '#6a6a88', 1, 'right'); text(ctx, 'RACER', 44, 32, '#6a6a88', 1); text(ctx, 'CAR', 200, 32, '#6a6a88', 1); text(ctx, 'TIME', 296, 32, '#6a6a88', 1, 'right');
+    if (LB.owner) { const sy = 41 + (G.bSel | 0) * 9; ctx.fillStyle = G.delArm ? 'rgba(255,80,60,0.3)' : 'rgba(255,210,58,0.18)'; ctx.fillRect(20, sy - 2, 280, 9); }
     LB.rows.slice(0, 10).forEach((r, i) => row(i, r, 41 + i * 9));
     const mine = LB.rows.findIndex(r => r.me);
     if (mine >= 10) row(mine, LB.rows[mine], 131);
@@ -2751,8 +2772,77 @@ function drawBoard() {
   text(ctx, (G.touch ? 'BRAKE' : 'N') + ': NAME ' + G.name + '   POSTING ' + (G.postOn ? 'ON' : 'OFF'), W / 2, 152, '#c8c8e8', 1, 'center');
   text(ctx, LB.canWrite === false ? 'VIEW-ONLY ACCESS: YOU CAN SEE TIMES BUT NOT POST' : G.postOn ? 'YOUR BEST DAILY TIME IS POSTED UNDER YOUR RACER NAME' : 'YOUR TIMES STAY ON THIS DEVICE',
     W / 2, 162, LB.canWrite === false ? '#ffb040' : '#7a80a0', 1, 'center');
-  text(ctx, G.touch ? 'MENU: BACK' : 'ESC: BACK', W / 2, 172, '#9aa0c0', 1, 'center');
+  text(ctx, LB.owner ? 'OWNER: UP/DN PICK A ROW   X: DELETE IT   ESC: BACK' : G.touch ? 'MENU: BACK' : 'ESC: BACK', W / 2, 172, LB.owner ? '#ff9a7a' : '#9aa0c0', 1, 'center');
 }
+
+
+/* ---------- settings ---------- */
+const SET_ROWS = ['MUSIC', 'SOUND FX', 'SPEED IN', 'SCREEN SHAKE', 'VIBRATION', 'FIRST-RACE TIPS', 'BIG TOUCH BUTTONS', 'RACER NAME', 'RESET PROGRESS'];
+function openSettings() { G.state = 'settings'; G.sRow = 0; G.resetN = 0; }
+function applyOpt() { saveOpt(); const t = document.getElementById('touch'); if (t) t.classList.toggle('big', OPT.big); }
+function settingsNav(n) {
+  if (n === 'up') { G.sRow = (G.sRow + SET_ROWS.length - 1) % SET_ROWS.length; G.resetN = 0; }
+  if (n === 'down') { G.sRow = (G.sRow + 1) % SET_ROWS.length; G.resetN = 0; }
+  const r = G.sRow;
+  if (n === 'left' || n === 'right') {
+    const d = n === 'left' ? -1 : 1;
+    if (r === 0) OPT.music = clamp(OPT.music + d, 0, 10);
+    else if (r === 1) OPT.sfx = clamp(OPT.sfx + d, 0, 10);
+    else if (r === 2) OPT.mph = !OPT.mph;
+    else if (r === 3) OPT.shake = !OPT.shake;
+    else if (r === 4) OPT.vibe = !OPT.vibe;
+    else if (r === 5) { OPT.tips = !OPT.tips; if (OPT.tips) try { localStorage.removeItem('dd.tut'); } catch (e) { } }
+    else if (r === 6) OPT.big = !OPT.big;
+    applyOpt(); beep(520, 0.04, 0.08);
+  }
+  if (n === 'ok') {
+    if (r === 7) askName();
+    else if (r === 8) { G.resetN++; beep(200 + G.resetN * 120, 0.1, 0.1); if (G.resetN >= 3) resetProgress(); }
+    else if (r <= 6) settingsNav('right');
+  }
+  if (n === 'back') { applyOpt(); toTitle(); }
+}
+function resetProgress() {
+  const keep = ['dd.opt', 'dd.name', 'dd.post', 'dd.snd', 'dd.muted'];
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('dd.') && !keep.includes(k)) localStorage.removeItem(k); } catch (e) { }
+  SAVE = loadSave(); setCar(1, CARS[1].paint); G.resetN = 0;
+  note('PROGRESS RESET'); toTitle();
+}
+function drawSettings() {
+  ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'SETTINGS', W / 2, 6, '#ffd23a', 2, 'center');
+  const val = [null, null, OPT.mph ? 'MPH' : 'KM/H', OPT.shake ? 'ON' : 'OFF', OPT.vibe ? 'ON' : 'OFF', OPT.tips ? (load('dd.tut') ? 'ON' : 'ON (NEXT RACE)') : 'OFF', OPT.big ? 'ON' : 'OFF', G.name, G.resetN ? 'PRESS ' + (3 - G.resetN) + ' MORE TIMES' : 'PRESS ENTER 3 TIMES'];
+  SET_ROWS.forEach((lb, i) => {
+    const y = 26 + i * 13, sel = G.sRow === i;
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(40, y - 3, 240, 11); }
+    text(ctx, lb, 48, y, i === 8 ? '#ff8a7a' : '#9aa0c0', 1);
+    if (i < 2) { const v = i ? OPT.sfx : OPT.music; for (let k = 0; k < 10; k++) { ctx.fillStyle = k < v ? '#ffd23a' : 'rgba(255,255,255,0.16)'; ctx.fillRect(196 + k * 8, y, 6, 5); } }
+    else text(ctx, (sel && i < 7 ? '< ' : '') + val[i] + (sel && i < 7 ? ' >' : ''), 272, y, i === 8 && G.resetN ? '#ff6a5a' : '#ffffff', 1, 'right');
+    G.hits.push({ x: 40, y: y - 3, w: 240, h: 11, fn: () => { if (G.sRow === i) settingsNav(i < 2 ? 'right' : 'ok'); else { G.sRow = i; G.resetN = 0; } } });
+  });
+  const hint = G.sRow === 8 ? 'CLEARS COINS, CARS, BEST TIMES AND MEDALS ON THIS DEVICE' : G.sRow === 4 ? 'BUZZES YOUR PHONE ON CRASHES, WHERE THE BROWSER ALLOWS IT' : G.sRow === 5 ? 'SHOWS SHORT TIPS DURING YOUR NEXT RACE' : (G.touch ? 'BRAKE: NEXT ROW   <>: CHANGE   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ESC: BACK');
+  text(ctx, hint, W / 2, 148, '#c8c8e8', 1, 'center');
+  text(ctx, 'DAILY DASH   ' + (window.claude ? 'CLAUDE VERSION' : 'WEB VERSION'), W / 2, 164, '#5a5a78', 1, 'center');
+}
+
+/* ---------- first-race tips ---------- */
+function upcoming(test, n) { const tr = G.track, i0 = Math.floor((player.pos + PLAYER_Z) / SEG_L); for (let k = 0; k < n; k++) if (test(tr.segs[(i0 + k) % tr.N])) return true; return false; }
+function trafficAhead(dist) { const tr = G.track, tt = trafficTime(), pz = (player.pos + PLAYER_Z) % tr.length; return tr.traffic.some(c => { const dz = ((trafficZ(c, tt, tr.length) - pz) % tr.length + tr.length) % tr.length; return dz > 200 && dz < dist; }); }
+const TIPS = [
+  { when: () => G.raceTime < 4, text: () => G.touch ? 'HOLD GAS TO DRIVE' : PAD.on ? 'HOLD RT OR A TO DRIVE' : 'HOLD UP OR W TO DRIVE' },
+  { when: () => upcoming(sg => Math.abs(sg.curve) > 2.5, 45), text: () => 'STEER WITH LEFT/RIGHT. EASE OFF IN TIGHT TURNS' },
+  { when: () => upcoming(sg => sg.boost !== undefined, 90), text: () => 'DRIVE OVER THE YELLOW PADS FOR A BOOST' },
+  { when: () => trafficAhead(1600), text: () => "PASS CARS CLOSE FOR BONUS COINS. DON'T HIT THEM!" },
+  { when: () => G.splitIdx === 0 && G.splitAt && G.splitAt[0] - G.raceDist < 2600, text: () => 'CHECKPOINT AHEAD. GREEN TIME = BEATING YOUR BEST' },
+  { when: () => player.lap >= 2, text: () => (G.touch ? 'MENU' : PAD.on ? 'START' : 'P') + ' PAUSES. GOOD LUCK!' }
+];
+function tipTick(dt) {
+  if (!G.tipsOn) return;
+  if (G.tipT > 0) { G.tipT -= dt; return; }
+  if (G.tipGap > 0) { G.tipGap -= dt; return; }
+  for (let i = 0; i < TIPS.length; i++) if (!G.tipDone[i] && TIPS[i].when()) { G.tipDone[i] = 1; G.tip = TIPS[i].text(); G.tipT = 3.8; G.tipGap = 1.2; return; }
+}
+function drawTip() { if (G.tipsOn && G.tipT > 0 && G.tip) { panel(W / 2 - 112, 100, 224, 13, 0.88); ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - 112, 100, 2, 13); text(ctx, G.tip, W / 2, 104, '#fff2a0', 1, 'center'); } }
 
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
@@ -2760,28 +2850,37 @@ function drawLogo(cx, y, sc) {
   for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1]]) drawGlyphs(ctx, s, x + ox * Math.max(1, sc / 3 | 0), y + oy * Math.max(1, sc / 3 | 0), '#1a0c24', sc);
   drawGlyphs(ctx, s, x, y, null, sc, ['#fff2a0', '#ffd23a', '#ffa230', '#ff6a2a', '#e8402a']);
 }
+function menuItems() {
+  const m = [['DAILY RACE', () => { G.mode = 'daily'; startRace(); }]];
+  if (typeof openCareer === 'function') m.push(['CAREER', openCareer]);
+  m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage]);
+  if (typeof openProfile === 'function') m.push(['PROFILE', openProfile]);
+  m.push(['LEADERBOARD', lbOpen], ['SETTINGS', openSettings]);
+  return m;
+}
 function drawTitle() {
-  const t = today();
+  const t = today(), items = menuItems(), rows = Math.ceil(items.length / 2);
   panel(0, 0, W, 64, 0.55);
   drawLogo(W / 2, 6, 5);
   text(ctx, "TODAY'S TRACK #" + t.num + ': ' + THEMES[t.theme].name, W / 2, 36, '#ffffff', 1, 'center');
   text(ctx, THEMES[t.theme].blurb, W / 2, 45, '#9ad8ff', 1, 'center');
   text(ctx, t.car >= 0 ? "TODAY'S CAR: " + CARS[t.car].name + ' (EVERYONE DRIVES IT)' : "TODAY'S CAR: ANY. PICK YOURS", W / 2, 54, '#ffd23a', 1, 'center');
-  const items = ['DAILY RACE', 'ONLINE RACE', 'FREE RUN', 'GARAGE', 'LEADERBOARD'];
   drawCoins(W - 5, 4, SAVE.coins, 'right');
-  panel(W / 2 - 62, 65, 124, 64);
-  items.forEach((s, i) => {
-    const sel = G.menu === i, y = 69 + i * 12;
-    G.hits.push({ x: W / 2 - 58, y: y - 2, w: 116, h: 11, fn: () => { if (G.menu === i) navQ.push('ok'); else G.menu = i; } });
-    if (sel) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - 58, y - 2, 116, 10); }
-    text(ctx, (sel ? '> ' : '') + s + (sel ? ' <' : ''), W / 2, y, sel ? '#1a0c24' : '#e8e8f8', 1, 'center', sel ? null : undefined);
+  const top = 66, ph = rows * 11 + 5;
+  panel(W / 2 - 128, top, 256, ph);
+  items.forEach(([label], i) => {
+    const col = i < rows ? 0 : 1, x = W / 2 + (col ? 64 : -64), y = top + 4 + (i % rows) * 11, sel = G.menu === i;
+    G.hits.push({ x: x - 60, y: y - 2, w: 120, h: 10, fn: () => { if (G.menu === i) navQ.push('ok'); else G.menu = i; } });
+    if (sel) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 60, y - 2, 120, 10); }
+    text(ctx, (sel ? '> ' : '') + label + (sel ? ' <' : ''), x, y, sel ? '#1a0c24' : '#e8e8f8', 1, 'center', sel ? null : undefined);
   });
   const best = (() => { try { return JSON.parse(load('dd.best.DAILY-' + t.ymd + '.' + t.theme) || 'null'); } catch (e) { return null; } })();
-  panel(W / 2 - 80, 132, 160, 24, 0.6);
-  text(ctx, 'CAR: ' + CARS[G.carIdx].name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, 135, '#c8c8e8', 1, 'center');
+  const iy = top + ph + 4;
+  panel(W / 2 - 92, iy, 184, 24, 0.6);
+  text(ctx, 'CAR: ' + CARS[G.carIdx].name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, iy + 3, '#c8c8e8', 1, 'center');
   const sk = streakNow();
-  text(ctx, (sk ? 'STREAK ' + sk + (sk === 1 ? ' DAY' : ' DAYS') : 'NO STREAK YET') + '   NEW TRACK IN ' + nextTrackIn(), W / 2, 146, sk ? '#ffb040' : '#9aa0c0', 1, 'center');
-  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, G.touch ? 'TAP OR GAS TO SELECT' : 'ENTER TO SELECT  M: SOUND', W / 2, 161, '#ffffff', 1, 'center');
+  text(ctx, (sk ? 'STREAK ' + sk + (sk === 1 ? ' DAY' : ' DAYS') : 'NO STREAK YET') + '   NEW TRACK IN ' + nextTrackIn(), W / 2, iy + 14, sk ? '#ffb040' : '#9aa0c0', 1, 'center');
+  if ((G.clock * 2 | 0) % 2 === 0) text(ctx, G.touch ? 'TAP OR GAS TO SELECT' : PAD.on ? 'A TO SELECT' : 'ENTER TO SELECT  M: SOUND', W / 2, iy + 30, '#ffffff', 1, 'center');
 }
 function drawCountdown() {
   const n = Math.ceil(G.countdown);
@@ -2835,6 +2934,7 @@ function frameDraw() {
   else if (st === 'free') { drawFree(); if (G.touch) drawMenuBox(); }
   else if (st === 'garage') { drawGarage(); if (G.touch) drawMenuBox(); }
   else if (st === 'board') { drawBoard(); if (G.touch) drawMenuBox(); }
+  else if (st === 'settings') { drawSettings(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -2879,6 +2979,7 @@ function boot() {
   bindNet(); bindShare(); bindAsk();
   G.name = cleanName(load('dd.name')) || ('RACER' + (10 + Math.random() * 89 | 0)); store('dd.name', G.name);
   lbInit();
+  applyOpt();
   const sv = load('dd.snd'); setSound(sv != null ? clamp(+sv | 0, 0, 2) : (load('dd.muted') === '1' ? 2 : 0));
   fitCanvas(); cvs.focus();
   cvs.addEventListener('pointerdown', e => {
