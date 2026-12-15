@@ -522,6 +522,55 @@ function genDeadBush(seed) {
   }
   return c;
 }
+function genMaple(seed, cols) {
+  const rng = mulberry32(seed), [c, g] = mk(46, 64);
+  R(g, 20, 40, 6, 24, '#5a3a24'); R(g, 23, 40, 3, 24, '#3e2616'); R(g, 15, 44, 6, 2, '#5a3a24'); R(g, 26, 42, 6, 2, '#5a3a24');
+  blob(g, 13, 31, 11, 10, cols, rng); blob(g, 33, 30, 12, 10, cols, rng); blob(g, 23, 18, 17, 15, cols, rng);
+  for (let i = 0; i < 10; i++) P(g, 6 + rng() * 34, 40 + rng() * 22, cols[1 + (rng() * 2 | 0)]);
+  return c;
+}
+function genPumpkin(seed) {
+  const [c, g] = mk(26, 20), cols = ['#a8420e', '#e06a18', '#f8a040'];
+  blob(g, 8, 13, 7, 6, cols); blob(g, 18, 13, 7, 6, cols); blob(g, 13, 13, 7, 7, cols);
+  R(g, 12, 3, 2, 5, '#3e6a1e'); P(g, 14, 3, '#5a8a2a');
+  for (const x of [8, 13, 18]) R(g, x, 9, 1, 9, '#a8420e');
+  return c;
+}
+function genDeadTree(seed) {
+  const rng = mulberry32(seed), [c, g] = mk(40, 60);
+  R(g, 18, 22, 4, 38, '#241a1e'); R(g, 18, 22, 1, 38, '#3e2e30');
+  for (let b = 0; b < 7; b++) {
+    let x = 20, y = 24 + rng() * 22, a = -Math.PI / 2 + (rng() < 0.5 ? -1 : 1) * (0.5 + rng() * 0.9);
+    for (let k = 0; k < 8 + rng() * 10; k++) { x += Math.cos(a); y += Math.sin(a); a += (rng() - 0.5) * 0.5; if (y < 1) break; P(g, x, y, '#241a1e'); if (k > 4 && rng() < 0.15) P(g, x, y - 1, '#ff7a2a'); }
+  }
+  return c;
+}
+function genLavaRock(seed) {
+  const rng = mulberry32(seed), [c, g] = mk(36, 24);
+  blob(g, 14, 15, 13, 8, ['#141016', '#2a2228', '#443840'], rng); blob(g, 23, 16, 11, 7, ['#141016', '#2a2228', '#443840'], rng);
+  for (let k = 0; k < 3; k++) { let x = 8 + rng() * 20, y = 10 + rng() * 6; for (let i = 0; i < 9; i++) { P(g, x, y, i % 3 ? '#ff6a1a' : '#ffd04a'); x += rng() < 0.5 ? 1 : 0; y += 1; if (y > 22) break; } }
+  return c;
+}
+function genDish() {
+  const [c, g] = mk(34, 44);
+  R(g, 15, 22, 4, 22, '#8a8a96'); R(g, 15, 22, 1, 22, '#c8c8d4'); R(g, 9, 40, 16, 4, '#6a6a76');
+  for (let y = 0; y < 16; y++) { const half = Math.round(15 - Math.abs(y - 8) * 1.4); R(g, 17 - half, 4 + y, half * 2, 1, y < 6 ? '#e8e8f0' : y < 11 ? '#c4c4d0' : '#9494a2'); }
+  R(g, 16, 2, 2, 10, '#5a5a66'); P(g, 16, 1, '#ff4a4a'); P(g, 17, 1, '#ff4a4a');
+  return c;
+}
+function genDome() {
+  const [c, g] = mk(58, 32);
+  for (let y = 0; y < 26; y++) { const half = Math.round(Math.sqrt(Math.max(0, 26 * 26 - (26 - y) * (26 - y)))); R(g, 29 - half, 2 + y, half * 2, 1, y < 8 ? '#e8f0f8' : y < 18 ? '#b8c8d8' : '#8898a8'); }
+  for (let x = 8; x < 50; x += 7) R(g, x, 8 + Math.abs(29 - x) / 3, 1, 20 - Math.abs(29 - x) / 3, '#6a7a8a');
+  R(g, 2, 27, 54, 5, '#5a5a66'); R(g, 22, 18, 14, 10, '#2a3a4a'); R(g, 24, 20, 4, 3, '#ffd860'); R(g, 30, 20, 4, 3, '#ffd860');
+  return c;
+}
+function genBeacon() {
+  const [c, g] = mk(12, 46);
+  R(g, 5, 8, 2, 38, '#8a8a96'); R(g, 3, 42, 6, 4, '#5a5a66'); R(g, 3, 3, 6, 6, '#ff4a4a'); R(g, 4, 4, 2, 2, '#ffc8c8');
+  for (let y = 12; y < 40; y += 6) R(g, 3, y, 6, 2, '#e8c83a');
+  return c;
+}
 function genPalm(seed) {
   const rng = mulberry32(seed), [c, g] = mk(52, 84);
   let topX = 0, topY = 22;
@@ -616,11 +665,16 @@ function buildSprites() {
   for (let i = 0; i < 6; i++) addSpr('bld' + i, genBuilding(90 + i));
   for (let i = 0; i < 3; i++) addSpr('neon' + i, genNeon(120 + i));
   addSpr('chev', genChevron(), true);
+  addSpr('maple1', genMaple(201, ['#8a1e14', '#d0381e', '#f0703a'])); addSpr('maple2', genMaple(202, ['#a8500e', '#e88a1e', '#f8c040']), true);
+  addSpr('maple3', genMaple(203, ['#8a6a0e', '#d0a81e', '#f8e05a']));
+  addSpr('bushA', genBush(['#7a2a10', '#b8501e', '#e8903a'], 204)); addSpr('pumpkin', genPumpkin(205));
+  addSpr('deadtree', genDeadTree(211), true); addSpr('lavarock', genLavaRock(212)); addSpr('rockV', genRock(['#141016', '#2e262c', '#4e4248'], false, 213));
+  addSpr('rockM', genRock(['#4a4a54', '#7a7a86', '#acacb8'], false, 221)); addSpr('dish', genDish(), true); addSpr('dome', genDome()); addSpr('beacon', genBeacon());
   addSpr('gantry', genGantry('DAILY DASH', '#ffd23a', '#c0381e'));
   addSpr('checkpoint', genGantry('CHECKPOINT', '#7affa8', '#1a6a3a'));
 }
 
-/* ---------- the five themes (one per day, in rotation) ---------- */
+/* ---------- the themes (one per day, in rotation) ---------- */
 const THEMES = [
   { id: 'snow', traffic: 14, name: 'FROSTBITE PASS', blurb: 'ICY MOUNTAIN PASS. LESS GRIP',
     grip: 0.82, offGrip: 0.7, offRR: 16, weather: 'snow', laps: 2, lapSegs: 900,
@@ -651,13 +705,32 @@ const THEMES = [
     sky: ['#06061a', '#120c30', '#2a1448', '#5a1e5e'], fog: '#2a1440',
     road: { roadL: '#36364c', roadD: '#303046', rumL: '#c8c8dc', rumD: '#3a46c8', lane: '#f4d040', grassL: '#4c4a62', grassD: '#46445c' },
     layout: { straight: 4, sweep: 1, sharp: 4, sbend: 1, chicane: 2, hill: 1, hillCurve: 0 }, curve: [4.5, 6], hill: 700,
-    scenery: [], density: 0, city: true }
+    scenery: [], density: 0, city: true },
+  { id: 'volcano', traffic: 12, name: 'VOLCANO RIDGE', blurb: 'LAVA FIELDS. TIGHT AND HILLY',
+    grip: 0.96, offGrip: 0.7, offRR: 22, weather: 'ash', laps: 2, lapSegs: 880,
+    sky: ['#1e0a16', '#4a1420', '#86261e', '#c8502a', '#ec8a46'], fog: '#7a3226',
+    road: { roadL: '#423c44', roadD: '#3a343c', rumL: '#f4d8a8', rumD: '#c83a1a', lane: '#ffb040', grassL: '#2c2428', grassD: '#251e22' },
+    layout: { straight: 2, sweep: 2, sharp: 3, sbend: 2, chicane: 1, hill: 3, hillCurve: 3 }, curve: [3, 5.5], hill: 3400,
+    scenery: [['deadtree', 4, 2.2], ['deadtree_m', 3, 2.2], ['lavarock', 4, 2.0], ['rockV', 4, 2.2]], density: 0.2 },
+  { id: 'autumn', traffic: 16, name: 'MAPLE HOLLOW', blurb: 'GOLDEN LANES. WET LEAVES SLIDE',
+    grip: 0.94, offGrip: 0.78, offRR: 14, weather: null, laps: 2, lapSegs: 920,
+    sky: ['#3e6eb4', '#628ec8', '#9cbadc', '#ecd4ac'], fog: '#e6d0ac',
+    road: { roadL: '#666066', roadD: '#605a60', rumL: '#ffffff', rumD: '#d04a20', lane: '#fff0d0', grassL: '#c0922e', grassD: '#b2862a' },
+    layout: { straight: 2, sweep: 4, sharp: 2, sbend: 3, hill: 3, hillCurve: 2 }, curve: [2, 5], hill: 2400,
+    scenery: [['maple1', 5, 2.4], ['maple2', 5, 2.4], ['maple3', 3, 2.4], ['pine1', 2, 2.4], ['bushA', 3, 1.8], ['pumpkin', 1, 1.2]], density: 0.3 },
+  { id: 'moon', traffic: 8, name: 'LUNAR LOOP', blurb: 'LOW GRAVITY. LITTLE GRIP',
+    grip: 0.76, offGrip: 0.66, offRR: 12, weather: null, laps: 2, lapSegs: 900,
+    sky: ['#000004', '#03030c', '#080818', '#121226'], fog: '#1a1a28',
+    road: { roadL: '#56566a', roadD: '#505064', rumL: '#e8e8f0', rumD: '#2a7ae8', lane: '#8ae8ff', grassL: '#8a8a94', grassD: '#80808a' },
+    layout: { straight: 3, sweep: 3, sharp: 1, sbend: 2, hill: 4, hillCurve: 2 }, curve: [1.5, 4.5], hill: 4200,
+    scenery: [['rockM', 6, 2.2], ['dish', 2, 2.2], ['dish_m', 1, 2.2], ['dome', 2, 2.6], ['beacon', 2, 1.8]], density: 0.14, space: true }
 ];
+const NT = THEMES.length;
 const LAUNCH_DAY = Date.UTC(2026, 11, 13) / 864e5;
 const TRAFFIC_MUL = [0, 0.5, 1, 1.8], TRAFFIC_NAMES = ['OFF', 'LIGHT', 'NORMAL', 'HEAVY'];
-const weatherOpts = th => THEMES[th].id === 'city' ? [0, 2] : [0, 1, 2];
-const weatherName = (th, w) => w === 2 ? (THEMES[th].id === 'snow' ? 'BLIZZARD' : 'STORM') : w === 1 ? 'NIGHT' : (THEMES[th].id === 'city' ? 'NIGHT' : 'CLEAR');
-const isNight = () => G.weather === 1 && THEMES[G.theme].id !== 'city';
+const weatherOpts = th => THEMES[th].id === 'city' ? [0, 2] : THEMES[th].space ? [0] : [0, 1, 2];
+const weatherName = (th, w) => w === 2 ? (THEMES[th].id === 'snow' ? 'BLIZZARD' : THEMES[th].id === 'volcano' ? 'ASH STORM' : 'STORM') : w === 1 ? 'NIGHT' : (THEMES[th].id === 'city' ? 'NIGHT' : THEMES[th].space ? 'NO AIR' : 'CLEAR');
+const isNight = () => G.weather === 1 && THEMES[G.theme].id !== 'city' && !THEMES[G.theme].space;
 const wxGrip = () => G.weather === 2 ? (THEMES[G.theme].id === 'snow' ? 0.9 : 0.88) : 1;
 
 /* ---------- 5. seeded track generator ----------
@@ -842,6 +915,48 @@ function layerCanvases(th) {
     const [n, ng] = mk(L, 36), h2 = ridge(rng, L, 7);
     for (let x = 0; x < L; x++) { const bump = Math.round(Math.sqrt(Math.max(0, 9 - Math.pow((x % 8) - 4, 2))) * 1.4), top = Math.round(18 + h2[x]) - bump; for (let y = top; y < 36; y++) P(ng, x, y, (x % 8) < 4 ? '#3c9248' : '#2c7238'); }
     out.near = n;
+  } else if (th.id === 'volcano') {
+    const [s, sg] = mk(L, 60);
+    for (let i = 0; i < 8; i++) { const x = rng() * L, y = 6 + rng() * 26; blob(sg, x, y, 18 + rng() * 10, 5, ['#2a161c', '#3e2026', '#56302e'], rng); }
+    for (let i = 0; i < 40; i++) P(sg, rng() * L, rng() * 56, rng() < 0.5 ? '#ff9a3a' : '#ffd04a');
+    out.sky = s;
+    const [f, fg] = mk(L, 64);
+    for (const [cx, hh, w] of [[150, 52, 150], [470, 36, 110]]) {
+      for (let x = -w; x <= w; x++) {
+        const xx = ((cx + x) % L + L) % L, top = Math.round(64 - hh + Math.abs(x) * hh / w + (Math.abs(x) < 10 ? 3 : 0));
+        for (let y = top; y < 64; y++) {
+          const streak = Math.abs(x) < 10 ? y - top < 2 : (((x * 7) % 23 + 23) % 23 < 2 && y - top < 10 + ((x * 13) % 9));
+          P(fg, xx, y, streak ? (y % 2 ? '#ff7a1a' : '#ffc040') : (x < 0 ? '#3a2830' : '#2a1c22'));
+        }
+      }
+      blob(fg, cx, 64 - hh - 4, 8, 4, ['#ff5a1a', '#ff9a3a', '#ffe070']);
+    }
+    out.far = f;
+    const [n, ng] = mk(L, 34), hts = ridge(rng, L, 8);
+    for (let x = 0; x < L; x++) { const jag = (x * 5) % 7 < 2 ? 2 : 0, top = Math.round(16 + hts[x]) - jag; for (let y = top; y < 34; y++) P(ng, x, y, y === top ? '#c8502a' : y - top < 3 ? '#3a262a' : '#1e1418'); }
+    out.near = n;
+  } else if (th.id === 'autumn') {
+    const [s, sg] = mk(L, 60);
+    for (let i = 0; i < 6; i++) { const x = rng() * L, y = 8 + rng() * 30; blob(sg, x, y, 14 + rng() * 10, 5, ['#e8d4c0', '#f6ece0', '#ffffff'], rng); }
+    out.sky = s;
+    const [f, fg] = mk(L, 50), hts = ridge(rng, L, 14);
+    for (let x = 0; x < L; x++) { const top = Math.round(24 + hts[x]), lit = hts[x] <= hts[(x - 1 + L) % L]; for (let y = top; y < 50; y++) P(fg, x, y, lit ? '#8a8ab4' : '#6e6e9a'); }
+    out.far = f;
+    const [n, ng] = mk(L, 36), h2 = ridge(rng, L, 6), tc = ['#c8381e', '#e8841e', '#e8c03a', '#a8501a'];
+    for (let x = 0; x < L; x++) { const k = (x / 9 | 0), bump = Math.round(Math.sqrt(Math.max(0, 16 - Math.pow((x % 9) - 4, 2))) * 1.3), top = Math.round(18 + h2[x]) - bump, col = tc[(k * 7) % 4]; for (let y = top; y < 36; y++) P(ng, x, y, y - top < 2 ? mix(col, '#ffffff', 0.25) : (x % 9) > 5 ? mix(col, '#000000', 0.25) : col); }
+    out.near = n;
+  } else if (th.id === 'moon') {
+    const [s, sg] = mk(L, 70);
+    for (let i = 0; i < 220; i++) P(sg, rng() * L, rng() * 68, rng() < 0.85 ? '#e8e8ff' : '#8ab8ff');
+    blob(sg, 200, 22, 11, 11, ['#1a4ab0', '#2a6ae0', '#4a9af0']); blob(sg, 197, 19, 4, 3, ['#2a8a3a', '#3aa84a', '#5ac85a']); blob(sg, 204, 26, 3, 2, ['#2a8a3a', '#3aa84a', '#5ac85a']); blob(sg, 202, 14, 5, 2, ['#c8d8f0', '#e8f0ff', '#ffffff']);
+    out.sky = s;
+    const [f, fg] = mk(L, 60), hts = ridge(rng, L, 20);
+    for (let x = 0; x < L; x++) { const top = Math.round(30 + hts[x]), lit = hts[x] <= hts[(x - 1 + L) % L]; for (let y = top; y < 60; y++) P(fg, x, y, y - top < 2 ? '#c8c8d4' : lit ? '#7a7a88' : '#55556a'); }
+    out.far = f;
+    const [n, ng] = mk(L, 30), h2 = ridge(rng, L, 5);
+    for (let x = 0; x < L; x++) { const top = Math.round(16 + h2[x]); for (let y = top; y < 30; y++) P(ng, x, y, y === top ? '#b8b8c4' : '#8a8a96'); }
+    for (let i = 0; i < 18; i++) { const cx = rng() * L, cy = 20 + rng() * 8, rx = 3 + rng() * 6; for (let x = -rx; x <= rx; x++) { P(ng, cx + x, cy, '#6a6a78'); if (Math.abs(x) < rx - 1) P(ng, cx + x, cy + 1, '#a4a4b0'); } }
+    out.near = n;
   } else if (th.id === 'city') {
     const [s, sg] = mk(L, 70);
     for (let i = 0; i < 140; i++) P(sg, rng() * L, rng() * 66, rng() < 0.8 ? '#e8e8ff' : '#8ab8ff');
@@ -989,6 +1104,7 @@ function render() {
   drawDebris();
   if (G.hitFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.5, G.hitFlash * 3).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   if (th.weather === 'snow') drawSnow();
+  else if (th.weather === 'ash') { drawAsh(); if (G.weather === 2) drawRain(); }
   else if (G.weather === 2) drawRain();
   if (G.flash > 0) { ctx.fillStyle = 'rgba(232,236,255,' + Math.min(0.55, G.flash * 1.6).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
 }
@@ -1099,6 +1215,7 @@ function updateSnow(dt) {
   const drift = -player.steer * player.v * 0.25 - (G.track.segs[Math.floor((player.pos + PLAYER_Z) / SEG_L) % G.track.N].curve) * player.v * 0.06;
   for (const f of (G.weather === 2 ? flakes.concat(FLAKES2) : flakes)) { f.y += (f.v + player.v * 0.6 * f.s) * dt; f.x += (drift * f.s + Math.sin(f.y * 0.05) * 6) * dt; if (f.y > H) { f.y = -2; f.x = Math.random() * W; } f.x = (f.x + W) % W; }
 }
+function drawAsh() { for (let i = 0; i < flakes.length; i += 3) { const f = flakes[i]; ctx.fillStyle = i % 2 ? '#ff8a2a' : '#7a6a6a'; ctx.fillRect(f.x | 0, f.y | 0, 1, 1); } }
 function drawSnow() { ctx.fillStyle = '#ffffff'; for (const f of (G.weather === 2 ? flakes.concat(FLAKES2) : flakes)) ctx.fillRect(f.x | 0, f.y | 0, f.s, f.s); }
 
 /* ---------- HUD ---------- */
@@ -1134,6 +1251,35 @@ function drawHUD() {
   if (G.muted) text(ctx, 'MUTED', 8, H - 10, '#9aa0c0', 1);
   drawTip();
   drawPos();
+  drawMinimap();
+}
+
+/* ---------- minimap: the lap drawn from the track's curves, with every car on it ---------- */
+function trackShape(tr) {
+  if (tr.shape) return tr.shape;
+  const pts = []; let a = 0, x = 0, y = 0, tot = 0;
+  for (let i = 0; i < tr.N; i++) tot += tr.segs[i].curve * 0.0034;
+  const extra = ((tot >= 0 ? 1 : -1) * Math.PI * 2 - tot) / tr.N;     // bend it into one full turn, like a real circuit
+  for (let i = 0; i < tr.N; i++) { pts.push([x, y]); a += tr.segs[i].curve * 0.0034 + extra; x += Math.sin(a); y -= Math.cos(a); }
+  const ex = x, ey = y;            // pull the end back onto the start so the loop closes
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < pts.length; i++) { const t = i / tr.N; pts[i][0] -= ex * t; pts[i][1] -= ey * t; x0 = Math.min(x0, pts[i][0]); x1 = Math.max(x1, pts[i][0]); y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
+  const sc = 40 / Math.max(x1 - x0, y1 - y0, 1), ox = (40 - (x1 - x0) * sc) / 2, oy = (40 - (y1 - y0) * sc) / 2;
+  tr.shape = pts.map(([px, py]) => [ox + (px - x0) * sc, oy + (py - y0) * sc]);
+  return tr.shape;
+}
+function drawMinimap() {
+  if (!OPT.map || !G.track || (G.state !== 'race' && G.state !== 'countdown')) return;
+  const tr = G.track, sh = trackShape(tr), bx = W - 50, by = G.touch ? 36 : 38, L = tr.length;
+  panel(bx - 3, by - 3, 47, 47, 0.55);
+  ctx.fillStyle = '#c8c8e0';
+  for (let i = 0; i < sh.length; i += 3) ctx.fillRect(bx + (sh[i][0] | 0), by + (sh[i][1] | 0), 1, 1);
+  const s0 = sh[Math.floor(3.4) % tr.N]; ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + (s0[0] | 0) - 1, by + (s0[1] | 0), 3, 1);
+  const dot = (z, col, big) => { const i = Math.floor(((z % L) + L) % L / SEG_L) % tr.N, q = sh[i]; ctx.fillStyle = col; ctx.fillRect(bx + Math.round(q[0]) - (big ? 1 : 0), by + Math.round(q[1]) - (big ? 1 : 0), big ? 3 : 2, big ? 3 : 2); };
+  for (const r of G.rivals) dot(3.4 * SEG_L + r.d, '#ffb070');
+  if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) dot(o.z, '#ff6ad0');
+  const gh = ghostCar(); if (gh) dot(gh.z, '#9ae8ff');
+  dot(player.pos + PLAYER_Z, '#7affa8', true);
 }
 
 const MENU_BOX = { x: 4, y: 34, w: 30, h: 11 };
@@ -1159,6 +1305,7 @@ function drawTouchCluster() {
   drawPos();
   drawTip();
   drawMenuBox();
+  drawMinimap();
 }
 
 /* ---------- 7. driving physics ----------
@@ -1503,7 +1650,7 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 
 /* ---------- game states ---------- */
 const OPT = (() => { let o = null; try { o = JSON.parse(load('dd.opt') || 'null'); } catch (e) { } o = o || {};
-  return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big }; })();
+  return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big, map: o.map !== false }; })();
 function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
@@ -1516,7 +1663,7 @@ function today() {
   const day = Date.UTC(y, m, dd) / 864e5, n = day - LAUNCH_DAY;
   const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
   const r = mulberry32(hashStr('CAR-' + ymd))();                 // the daily twist: half the days, everyone drives the same car
-  return { ymd, num: n + 1, theme: ((n % 5) + 5) % 5, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
+  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % NT, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
 function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : 'FREE-' + G.freeCode; }
@@ -1678,7 +1825,7 @@ function update(dt) {
   if (G.track) for (const c of G.track.traffic) if (c.hitT > 0) c.hitT -= dt;
   updateStreaks(dt);
   updateWeather(dt);
-  if (THEMES[G.theme].weather === 'snow') updateSnow(dt);
+  if (THEMES[G.theme].weather === 'snow' || THEMES[G.theme].weather === 'ash') updateSnow(dt);
 }
 function readPaint(idx) { const c = CARS[(idx + CARS.length) % CARS.length], v = load('dd.paint.' + c.id); return v == null || !(SAVE && SAVE.paints.includes(+v)) ? c.paint : clamp(+v | 0, 0, PAINTS.length - 1); }
 function readDecal(idx) { const c = CARS[(idx + CARS.length) % CARS.length], v = +load('dd.decal.' + c.id) || 0; return SAVE && SAVE.decals.includes(v) ? v : 0; }
@@ -1896,7 +2043,7 @@ function cleanCfg(c) {
   if (!c || typeof c !== 'object') return null;
   const rid = String(c.rid || '').replace(/[^A-Z0-9]/g, '').slice(0, 12);
   if (!rid) return null;
-  const theme = num(c.theme, 0, 4, 0) | 0, w = num(c.weather, 0, 2, 0) | 0;
+  const theme = num(c.theme, 0, NT - 1, 0) | 0, w = num(c.weather, 0, 2, 0) | 0;
   return { rid, theme, laps: num(c.laps, 1, 5, 2) | 0, rule: num(c.rule, -1, CARS.length - 1, -1) | 0, traffic: num(c.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0 };
 }
 function hostSettings() {
@@ -1904,7 +2051,7 @@ function hostSettings() {
   if (!h) return NET.set;
   if (netMe(h)) return NET.set;
   const st = h.presence.set || {};
-  const theme = num(st.theme, 0, 4, 0) | 0, w = num(st.weather, 0, 2, 0) | 0;
+  const theme = num(st.theme, 0, NT - 1, 0) | 0, w = num(st.weather, 0, 2, 0) | 0;
   return { theme, laps: num(st.laps, 1, 5, 2) | 0, rule: num(st.rule, -1, CARS.length - 1, -1) | 0, traffic: num(st.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0 };
 }
 function lobbyUpdate(nav) {
@@ -1918,7 +2065,7 @@ function lobbyUpdate(nav) {
     if (n === 'left' || n === 'right') {
       const d = n === 'left' ? -1 : 1;
       if (NET.row === 0) { const j = nextOwnedCar(G.carIdx, d); setCar(j, readPaint(j)); netPresence({ c: G.carIdx, p: G.paint, dc: readDecal(G.carIdx) }); }
-      else if (NET.row === 1) { NET.set.theme = (NET.set.theme + d + 5) % 5; if (!weatherOpts(NET.set.theme).includes(NET.set.weather)) NET.set.weather = 0; }
+      else if (NET.row === 1) { NET.set.theme = (NET.set.theme + d + NT) % NT; if (!weatherOpts(NET.set.theme).includes(NET.set.weather)) NET.set.weather = 0; }
       else if (NET.row === 4) NET.set.traffic = clamp(NET.set.traffic + d, 0, 3);
       else if (NET.row === 5) { const o = weatherOpts(NET.set.theme); NET.set.weather = o[(o.indexOf(NET.set.weather) + d + o.length) % o.length]; }
       else if (NET.row === 2) NET.set.laps = clamp(NET.set.laps + d, 1, 5);
@@ -2170,7 +2317,7 @@ function nextTrackIn() {
 }
 
 /* share: a short text result with emoji, copied to the clipboard */
-const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃' };
+const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃', volcano: '🌋', autumn: '🍂', moon: '🌙' };
 const titleCase = s => s.split(' ').map(w => w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ');
 function ordinal(n) { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
 function shareText() {
@@ -2252,7 +2399,10 @@ const SONGS = {
   desert: { bpm: 112, root: 64, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 6, 0], kick: [0, 6, 8] },
   coast:  { bpm: 118, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [5, 3, 0, 4], kick: [0, 8, 10] },
   forest: { bpm: 148, root: 67, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 3], kick: [0, 8] },
-  city:   { bpm: 126, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], kick: [0, 3, 8, 11] }
+  city:   { bpm: 126, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], kick: [0, 3, 8, 11] },
+  volcano:{ bpm: 144, root: 55, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], kick: [0, 4, 8, 12] },
+  autumn: { bpm: 122, root: 62, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 4], kick: [0, 8, 11] },
+  moon:   { bpm: 100, root: 60, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 1], kick: [0, 10] }
 };
 const RHYTHMS = ['x.x.x.xxx.x.x...', 'x..x..x.x.x.x...', 'x.xxx.x.x..x.x..', 'x...x.x.x.x.xx..', 'x.x..xx.x.x.x.x.', 'x..x..x...x.x.x.'];
 const MUS = { id: '', next: 0, step: 0, count: 0, cache: {} };
@@ -2498,7 +2648,7 @@ function freeNav(n) {
   if (n === 'down') G.fRow = (G.fRow + 1) % 6;
   if (n === 'left' || n === 'right') {
     const d = n === 'left' ? -1 : 1;
-    if (G.fRow === 0) { G.freeTheme = (G.freeTheme + d + 5) % 5; if (!weatherOpts(G.freeTheme).includes(G.freeWeather)) G.freeWeather = 0; }
+    if (G.fRow === 0) { G.freeTheme = (G.freeTheme + d + NT) % NT; if (!weatherOpts(G.freeTheme).includes(G.freeWeather)) G.freeWeather = 0; }
     else if (G.fRow === 1) G.freeLaps = clamp(G.freeLaps + d, 1, 5);
     else if (G.fRow === 2) G.freeTraffic = clamp(G.freeTraffic + d, 0, 3);
     else if (G.fRow === 5) G.freeRivals = (G.freeRivals + d + RIVAL_OPTS.length) % RIVAL_OPTS.length;
@@ -2525,8 +2675,12 @@ function drawFree() {
   ctx.fillStyle = 'rgba(8,6,18,0.82)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'FREE RUN', 6, 4, '#ffd23a', 2);
   drawCoins(W - 5, 6, SAVE.coins, 'right');
-  for (let i = 0; i < 5; i++) {
-    const x = 7 + i * 62, y = 20, sel = i === G.freeTheme, th = THEMES[i];
+  const first = clamp(G.freeTheme - 2, 0, NT - 5);
+  text(ctx, (G.freeTheme + 1) + '/' + NT, 98, 8, '#9aa0c0', 1);
+  if (first > 0) text(ctx, '<', 1, 50, '#ffd23a', 1);
+  if (first + 5 < NT) text(ctx, '>', W - 5, 50, '#ffd23a', 1);
+  for (let j = 0; j < 5; j++) {
+    const i = first + j, x = 7 + j * 62, y = 20, sel = i === G.freeTheme, th = THEMES[i];
     ctx.fillStyle = sel ? (G.fRow === 0 ? '#ffd23a' : '#b89a3a') : '#3a3458'; ctx.fillRect(x - 1, y - 1, 60, 68);
     ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(x, y, 58, 66);
     ctx.drawImage(THUMBS[i], x + 1, y + 1);
@@ -2798,7 +2952,7 @@ function drawBoard() {
 
 
 /* ---------- settings ---------- */
-const SET_ROWS = ['MUSIC', 'SOUND FX', 'SPEED IN', 'SCREEN SHAKE', 'VIBRATION', 'FIRST-RACE TIPS', 'BIG TOUCH BUTTONS', 'RACER NAME', 'RESET PROGRESS'];
+const SET_ROWS = ['MUSIC', 'SOUND FX', 'SPEED IN', 'SCREEN SHAKE', 'VIBRATION', 'FIRST-RACE TIPS', 'BIG TOUCH BUTTONS', 'MINIMAP', 'RACER NAME', 'RESET PROGRESS'];
 function openSettings() { G.state = 'settings'; G.sRow = 0; G.resetN = 0; }
 function applyOpt() { saveOpt(); const t = document.getElementById('touch'); if (t) t.classList.toggle('big', OPT.big); }
 function settingsNav(n) {
@@ -2814,12 +2968,13 @@ function settingsNav(n) {
     else if (r === 4) OPT.vibe = !OPT.vibe;
     else if (r === 5) { OPT.tips = !OPT.tips; if (OPT.tips) try { localStorage.removeItem('dd.tut'); } catch (e) { } }
     else if (r === 6) OPT.big = !OPT.big;
+    else if (r === 7) OPT.map = !OPT.map;
     applyOpt(); beep(520, 0.04, 0.08);
   }
   if (n === 'ok') {
-    if (r === 7) askName();
-    else if (r === 8) { G.resetN++; beep(200 + G.resetN * 120, 0.1, 0.1); if (G.resetN >= 3) resetProgress(); }
-    else if (r <= 6) settingsNav('right');
+    if (r === 8) askName();
+    else if (r === 9) { G.resetN++; beep(200 + G.resetN * 120, 0.1, 0.1); if (G.resetN >= 3) resetProgress(); }
+    else if (r <= 7) settingsNav('right');
   }
   if (n === 'back') { applyOpt(); toTitle(); }
 }
@@ -2832,16 +2987,16 @@ function resetProgress() {
 function drawSettings() {
   ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'SETTINGS', W / 2, 6, '#ffd23a', 2, 'center');
-  const val = [null, null, OPT.mph ? 'MPH' : 'KM/H', OPT.shake ? 'ON' : 'OFF', OPT.vibe ? 'ON' : 'OFF', OPT.tips ? (load('dd.tut') ? 'ON' : 'ON (NEXT RACE)') : 'OFF', OPT.big ? 'ON' : 'OFF', G.name, G.resetN ? 'PRESS ' + (3 - G.resetN) + ' MORE TIMES' : 'PRESS ENTER 3 TIMES'];
+  const val = [null, null, OPT.mph ? 'MPH' : 'KM/H', OPT.shake ? 'ON' : 'OFF', OPT.vibe ? 'ON' : 'OFF', OPT.tips ? (load('dd.tut') ? 'ON' : 'ON (NEXT RACE)') : 'OFF', OPT.big ? 'ON' : 'OFF', OPT.map ? 'ON' : 'OFF', G.name, G.resetN ? 'PRESS ' + (3 - G.resetN) + ' MORE TIMES' : 'PRESS ENTER 3 TIMES'];
   SET_ROWS.forEach((lb, i) => {
-    const y = 26 + i * 13, sel = G.sRow === i;
+    const y = 24 + i * 12, sel = G.sRow === i;
     if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(40, y - 3, 240, 11); }
-    text(ctx, lb, 48, y, i === 8 ? '#ff8a7a' : '#9aa0c0', 1);
+    text(ctx, lb, 48, y, i === 9 ? '#ff8a7a' : '#9aa0c0', 1);
     if (i < 2) { const v = i ? OPT.sfx : OPT.music; for (let k = 0; k < 10; k++) { ctx.fillStyle = k < v ? '#ffd23a' : 'rgba(255,255,255,0.16)'; ctx.fillRect(196 + k * 8, y, 6, 5); } }
-    else text(ctx, (sel && i < 7 ? '< ' : '') + val[i] + (sel && i < 7 ? ' >' : ''), 272, y, i === 8 && G.resetN ? '#ff6a5a' : '#ffffff', 1, 'right');
+    else text(ctx, (sel && i < 8 ? '< ' : '') + val[i] + (sel && i < 8 ? ' >' : ''), 272, y, i === 9 && G.resetN ? '#ff6a5a' : '#ffffff', 1, 'right');
     G.hits.push({ x: 40, y: y - 3, w: 240, h: 11, fn: () => { if (G.sRow === i) settingsNav(i < 2 ? 'right' : 'ok'); else { G.sRow = i; G.resetN = 0; } } });
   });
-  const hint = G.sRow === 8 ? 'CLEARS COINS, CARS, BEST TIMES AND MEDALS ON THIS DEVICE' : G.sRow === 4 ? 'BUZZES YOUR PHONE ON CRASHES, WHERE THE BROWSER ALLOWS IT' : G.sRow === 5 ? 'SHOWS SHORT TIPS DURING YOUR NEXT RACE' : (G.touch ? 'BRAKE: NEXT ROW   <>: CHANGE   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ESC: BACK');
+  const hint = G.sRow === 9 ? 'CLEARS COINS, CARS, BEST TIMES AND MEDALS ON THIS DEVICE' : G.sRow === 4 ? 'BUZZES YOUR PHONE ON CRASHES, WHERE THE BROWSER ALLOWS IT' : G.sRow === 5 ? 'SHOWS SHORT TIPS DURING YOUR NEXT RACE' : (G.touch ? 'BRAKE: NEXT ROW   <>: CHANGE   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ESC: BACK');
   text(ctx, hint, W / 2, 148, '#c8c8e8', 1, 'center');
   text(ctx, 'DAILY DASH   ' + (window.claude ? 'CLAUDE VERSION' : 'WEB VERSION'), W / 2, 164, '#5a5a78', 1, 'center');
 }
@@ -2989,13 +3144,13 @@ const CAREER = [
   { cup: 0, theme: 1, laps: 2, traffic: 2, weather: 0, rivals: 0, skill: 0, goal: 'silver', reward: 80 },
   { cup: 0, theme: 0, laps: 2, traffic: 1, weather: 0, rivals: 3, skill: 0, goal: 'win', reward: 100 },
   { cup: 1, theme: 4, laps: 2, traffic: 2, weather: 2, rivals: 5, skill: 1, goal: 'top3', reward: 120 },
-  { cup: 1, theme: 3, laps: 2, traffic: 2, weather: 1, rivals: 5, skill: 1, goal: 'top3', reward: 130 },
+  { cup: 1, theme: 6, laps: 2, traffic: 2, weather: 1, rivals: 5, skill: 1, goal: 'top3', reward: 130 },
   { cup: 1, theme: 1, laps: 2, traffic: 3, weather: 0, rivals: 0, skill: 1, goal: 'silver', reward: 140 },
   { cup: 1, theme: 2, laps: 3, traffic: 2, weather: 0, rivals: 5, skill: 1, goal: 'win', reward: 200 },
-  { cup: 2, theme: 0, laps: 2, traffic: 2, weather: 2, rivals: 5, skill: 2, goal: 'top3', reward: 220 },
+  { cup: 2, theme: 5, laps: 2, traffic: 2, weather: 0, rivals: 5, skill: 2, goal: 'top3', reward: 220 },
   { cup: 2, theme: 4, laps: 2, traffic: 3, weather: 0, rivals: 5, skill: 2, goal: 'top3', reward: 240 },
-  { cup: 2, theme: 3, laps: 3, traffic: 1, weather: 0, rivals: 0, skill: 2, goal: 'gold', reward: 300 },
-  { cup: 2, theme: 2, laps: 3, traffic: 2, weather: 1, rivals: 5, skill: 2, goal: 'win', reward: 500 }
+  { cup: 2, theme: 7, laps: 3, traffic: 1, weather: 0, rivals: 0, skill: 2, goal: 'gold', reward: 300 },
+  { cup: 2, theme: 5, laps: 3, traffic: 2, weather: 2, rivals: 5, skill: 2, goal: 'win', reward: 500 }
 ];
 const goalText = e => e.goal === 'win' ? 'WIN THE RACE' : e.goal === 'top3' ? 'FINISH IN THE TOP 3' : e.goal === 'silver' ? 'SILVER TIME OR BETTER' : 'GOLD TIME';
 const cupOpen = c => c === 0 || CAREER.every((e, i) => e.cup !== c - 1 || SAVE.career[i]);
@@ -3161,9 +3316,9 @@ function boot() {
   let savedCar = CARS.findIndex(c => c.id === (q.get('car') || load('dd.car')));
   if (savedCar < 0 || (!ownsCar(savedCar) && !q.get('car'))) savedCar = 1;
   setCar(savedCar, readPaint(savedCar));
-  try { const f = JSON.parse(load('dd.free') || 'null'); if (f) { G.freeTheme = clamp(f.theme | 0, 0, 4); G.freeLaps = clamp(f.laps | 0, 1, 5); G.freeTraffic = clamp(f.traffic | 0, 0, 3); G.freeWeather = weatherOpts(G.freeTheme).includes(f.weather) ? f.weather : 0; if (f.code) G.freeCode = String(f.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); G.freeRivals = clamp(f.rivals | 0, 0, 6); } } catch (e) { }
+  try { const f = JSON.parse(load('dd.free') || 'null'); if (f) { G.freeTheme = clamp(f.theme | 0, 0, NT - 1); G.freeLaps = clamp(f.laps | 0, 1, 5); G.freeTraffic = clamp(f.traffic | 0, 0, 3); G.freeWeather = weatherOpts(G.freeTheme).includes(f.weather) ? f.weather : 0; if (f.code) G.freeCode = String(f.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); G.freeRivals = clamp(f.rivals | 0, 0, 6); } } catch (e) { }
   G.freeCode = (q.get('code') || randCode()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || randCode();
-  if (q.has('theme')) { G.mode = 'free'; G.freeTheme = clamp(+q.get('theme') | 0, 0, 4); }
+  if (q.has('theme')) { G.mode = 'free'; G.freeTheme = clamp(+q.get('theme') | 0, 0, NT - 1); }
   loadTrack();
   const want = q.get('state');
   if (want === 'race') { startRace(); G.countdown = 0.001; G.auto = q.has('auto'); }
