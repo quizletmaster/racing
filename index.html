@@ -1177,8 +1177,9 @@ function buildTrack(key, themeIdx, trafficLv, opts) {
   // traffic: lane, speed and start point; where a car is at race time t is fixed, so every player meets the same traffic
   // traffic levels Off / Light / Normal / Heavy: the same seeded cars, so Normal matches every earlier daily track
   const trng = mulberry32(hashStr(key + '|traffic|' + th.id)), traffic = [];
-  const tN = Math.round(th.traffic * TRAFFIC_MUL[trafficLv == null ? 2 : trafficLv]);
-  for (let i = 0; i < Math.ceil(th.traffic * 1.8); i++) {
+  const tScale = opts.pieces ? clamp(N / th.lapSegs, 0.25, 4) : 1;           // home-made tracks: the same crowding however long they are
+  const tN = Math.round(th.traffic * TRAFFIC_MUL[trafficLv == null ? 2 : trafficLv] * tScale);
+  for (let i = 0; i < Math.max(Math.ceil(th.traffic * 1.8), tN); i++) {
     const ci = trng() * 6 | 0;
     const car = { z0: (60 + trng() * (N - 80)) * SEG_L, lane: [-0.667, 0, 0.667][trng() * 3 | 0], v: 19 + trng() * 12,
       car: CARS[[0, 1, 1, 0, 4, 5][ci]], paint: [0, 1, 2, 4, 5, 6, 7, 9][trng() * 8 | 0] };
@@ -2051,7 +2052,7 @@ function impact(k, side, otherPaint) {
   p.dmg = Math.min(1, (p.dmg || 0) + 0.12 + k * 0.32);
   G.crashN = (G.crashN | 0) + 1;
   if (G.driftCur > 0) { G.driftCur = 0; G.driftT = 0; note('DRIFT LOST'); }
-  if (p.dmg >= 0.99 && !SAVE.st.wrecked) { SAVE.st.wrecked = 1; achCheck(); }
+  if (p.dmg >= 0.99 && !SAVE.st.wrecked && !forFun()) { SAVE.st.wrecked = 1; achCheck(); }
   if (k > 0.55) p.spinT = 0.35 + k * 0.35;
   G.hitFlash = 0.06 + 0.1 * k;
   if (OPT.vibe && navigator.vibrate) try { navigator.vibrate(Math.round(30 + 90 * k)); } catch (e) { }
@@ -3018,7 +3019,7 @@ function drawSpeedLines() {
 function nearMiss() {
   if (SIM) return;
   G.nmCount++; G.nmCombo = G.nmT > 0 ? G.nmCombo + 1 : 1; G.nmT = 2.5; G.nmFlash = 1.1;
-  if (G.nmCombo > SAVE.st.combo) { SAVE.st.combo = G.nmCombo; if (G.nmCombo === 5) achCheck(); }
+  if (G.nmCombo > SAVE.st.combo && !forFun()) { SAVE.st.combo = G.nmCombo; if (G.nmCombo === 5) achCheck(); }
   player.v += 1.2;
   beep(1180 + 120 * Math.min(4, G.nmCombo), 0.07, 0.09);
 }
@@ -3598,7 +3599,7 @@ function drawFree() {
 function openGarage() { G.state = 'garage'; G.gRow = 0; G.gCar = G.carIdx; G.gPaint = readPaint(G.carIdx); G.gDecal = readDecal(G.carIdx); }
 function closeGarage() { toTitle(); }
 /* redeem codes: kept as hashes, so reading the page doesn't give them away; each works once per device */
-const REDEEM = [{ h: 488852939, coins: 10000 }, { h: 4135134389, pack: 'rally', cars: 3 }];
+const REDEEM = [{ h: 488852939, coins: 10000 }, { h: 3928894764, coins: 1000000 }, { h: 4135134389, pack: 'rally', cars: 3 }];
 const usedCodes = () => { try { return JSON.parse(load('dd.codes') || '[]'); } catch (e) { return []; } };
 function redeemCode(v) {
   const h = hashStr('DDCODE|' + String(v).toUpperCase()), c = REDEEM.find(x => x.h === h);
@@ -4142,7 +4143,9 @@ const ACH = [
   ['cup', 'CUP WINNER', 'WIN A 4-RACE CUP IN AN ONLINE ROOM', 150, st => st.cups >= 1],
   ['rich', 'BIG EARNER', 'EARN 2000 COINS IN TOTAL', 100, st => st.earned >= 2000]
 ];
+const forFun = () => G.mode === 'free' && (G.testCar != null || G.testTrack || !!G.custom);
 function recordRace() {
+  if (forFun()) return;   // test drives and home-made tracks are just for fun: no stats, missions or badges
   const st = SAVE.st;
   st.races++; st.km = Math.round((st.km + G.raceDist / UNITS_PER_M / 1000) * 100) / 100;
   st.top = Math.max(st.top, Math.round(G.topV * 3.6)); st.close += G.nmCount | 0; st.crashes += G.crashN | 0;
@@ -4394,7 +4397,7 @@ function misReroll(i) {
   M.list[i] = pick; M.rr = true; saveGame(); return true;
 }
 function misCheck() {
-  if (SIM || G.testCar != null) return;
+  if (SIM || forFun()) return;
   const M = missions();
   const r = { mode: G.mode, close: G.nmCount | 0, boost: G.boostN | 0, night: G.weather === 1 || THEMES[G.theme].id === 'city', storm: G.weather === 2, top: Math.round(G.topV * 3.6),
     theme: G.theme, place: G.rivals.length && !G.online ? G.place : 0, skill: G.rivals.length ? (G.mode === 'weekly' ? 2 : G.mode === 'career' ? CAREER[G.careerIdx].skill : RIVAL_OPTS[G.freeRivals][1]) : 0,

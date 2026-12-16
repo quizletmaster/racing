@@ -219,7 +219,7 @@ Volcano Ridge, Maple Hollow, Lunar Loop, Jump Park and Savanna Rally are the **W
 
 ## Track editor
 
-Free Run > T (or BUILD A TRACK). Build a lap from up to 60 pieces: straight, curve left/right, sharp left/right, S-bend, hill up/down, chicane and jump ramp. Pick the place and laps, see the lap drawn as a map, test drive it, and share it as a code such as `E02SCSDUWSHSJSQS` (place, laps, then one letter per piece). Anyone can load the code and get the exact same track. Home-made tracks are for fun and pay no coins.
+Free Run > T (or BUILD A TRACK). Build a lap from up to 60 pieces: straight, curve left/right, sharp left/right, S-bend, hill up/down, chicane and jump ramp. Pick the place and laps, see the lap drawn as a map, test drive it, and share it as a code such as `E02SCSDUWSHSJSQS` (place, laps, then one letter per piece). Anyone can load the code and get the exact same track. Home-made tracks are for fun: they pay no coins and do not count for stats, missions or badges (the same goes for test drives). Traffic scales with the length of the track, so short and long tracks are just as busy as normal ones.
 
 ## Slipstream, damage and sound
 
