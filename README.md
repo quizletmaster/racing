@@ -19,8 +19,10 @@ An 8-bit racer with the camera behind the car. Every day there is a new track, a
 | G | Ghost car on or off |
 | C | Copy your result after a race |
 | N | Change your racer name (on the leaderboard screen) |
+| H | Horn (rivals just ahead in your lane move over) |
+| E / Left Shift, Q / Left Ctrl | Gear up / gear down, when Gears is set to Manual in Settings |
 
-**Controllers** (Xbox or PlayStation layout): stick or d-pad steers, RT or A is gas, LT or X brakes, Start pauses. In menus the d-pad or stick moves, A picks and B goes back. Inside the claude.ai frame the browser may not allow controllers; they work when the game is opened on its own.
+**Controllers** (Xbox or PlayStation layout): stick or d-pad steers, RT or A is gas, LT or X brakes, Start pauses, RB/LB shift gears in manual, Y is the horn. In menus the d-pad or stick moves, A picks and B goes back. Inside the claude.ai frame the browser may not allow controllers; they work when the game is opened on its own.
 
 Phones and tablets get on-screen buttons. The speedometer moves to the top of the screen so the buttons don't cover it.
 
@@ -180,21 +182,55 @@ Music and sound volume, km/h or mph, screen shake, vibration, first-race tips, b
 
 A small map in the corner draws the lap from the track's corners and shows you (green), rivals (orange), online players (pink) and your ghost (blue). It can be turned off in Settings.
 
+## Supercar Pack
+
+Five original hypercars, each based on a type of real-world hypercar (researched for proportions, speed, sound and what the back looks like), with made-up names and no badges:
+
+| Car | Type | Top speed | Character | Price |
+|---|---|---|---|---|
+| Filigree V12 | jewel-like art piece, gold and carbon, four pipes in a diamond | ~324 km/h | lightest, rear drive, deep V12, best with manual gears | 1,500 |
+| Scarlet Vee | red racer with a chopped tail and pop-up spoiler | ~320 km/h | quickest all-rounder, raspy jet-like V6 | 1,800 |
+| Ember Longtail | papaya, see-through light outlines, wing that rises when braking | ~329 km/h | rear drive and tail-happy, the drift car | 2,000 |
+| Hexfang V12 | lime wedge with chevron lamps and hex pipes | ~334 km/h | all-wheel-drive launch beast, screaming V12 | 2,200 |
+| Sovereign 16 | two-tone blue and carbon, one full-width light bar, airbrake | ~363 km/h | unbeatable top speed, heavy in corners | 3,000 |
+
+The whole pack costs 7,000 coins (a 3,500 saving), and less if you already own some of it. **Test drives are free** from the SUPERCARS screen; they pay no race coins. An ad on the title screen shows the newest pack you don't own yet. More packs are planned: each is one more entry in `PACKS`, with its cars added to `CARS`.
+
+## Manual gears, horn and mirror
+
+- **Manual gears:** Settings > Gears > Manual. E or Left Shift shifts up, Q or Left Ctrl shifts down (RB/LB on a controller, + and - buttons on phones). The engine bounces off the rev limiter if you don't shift, a SHIFT light flashes near the redline, and a downshift that would over-rev the engine is refused. Shifting at the redline is a little quicker than the automatic.
+- **Horn:** H, Y on a controller, or the horn button on phones. Rivals just ahead in your lane move over. Each car has its own pitch.
+- **Rear-view mirror:** a strip at the top of the screen shows the road and every car behind you, with headlights at night, and flashes red when someone is right on your bumper. It can be turned off in Settings.
+
+## Jumps, Jump Park and drifting
+
+- **Jumps:** the car now has its own height. When the road drops away faster than gravity can pull it down, the car flies, with a shadow on the road, the camera rising with it, and a dusty landing; heavy landings shake the screen and cost a little speed. You can fly over traffic. Air time pays coins (up to 60 a race). On the Lunar Loop gravity is lower, so jumps float.
+- **Jump Park:** a ninth place, a stunt arena with grandstands, tyre walls, cones and striped ramps with JUMP signs. It's in Free Run, the weekly challenge and online rooms, but not in the daily rotation. Volcano Ridge and Lunar Loop also get a few ramps.
+- **Drift scoring:** sliding through corners at speed builds a DRIFT score with a growing multiplier. It's banked when you straighten up and lost if you crash. Drift points pay coins (up to 80 a race).
+
+## Daily twists
+
+From 16 December 2026, about 4 in 10 days get a twist, the same for everyone: **Mirror Track** (every bend goes the other way), **Rush Hour** (heavy traffic), **Boost Bonanza** (12 pads a lap), **Night Race**, **Van Day** (everyone in the Hauler) or **Supercar Day** (everyone gets the Sovereign 16 on loan). The title screen shows the day's twist.
+
+## Daily missions
+
+MISSIONS on the title screen shows 3 jobs a day (easy, medium, hard), the same for everyone, such as "Get 12 close calls in one race", "Finish a race in Lunar Loop" or "Earn a gold medal". They pay 30, 60 and 120 coins, plus a 100-coin bonus for doing all three. You get one free reroll a day, and progress bars show your best so far.
+
+## Online seasons
+
+Each month is a season. Online races give season points (10 for finishing plus 25 / 15 / 8 / 4 for 1st to 4th, scaled down in small rooms). Ranks are Bronze, Silver (100), Gold (250), Platinum (500) and Diamond (900). Your rank badge shows next to your name in the lobby and on your profile. When a new month starts you get coins for the rank you ended on (50 to 800). Seasons are kept on your device.
+
 ## Ideas for later
 
 Brainstormed and not built yet, roughly from quickest to biggest:
 
-- **Horn** (H) and a **rear-view mirror** strip at the top of the screen.
 - **Photo mode:** pause, hide the HUD, move the camera, save a PNG.
-- **Daily twists:** a random rule some days, such as mirrored track, everyone in the Hauler, double traffic or a boost-pad bonanza.
-- **Drift scoring:** points for sliding through corners at the grip limit, with its own leaderboard.
-- **Jumps:** crests that lift the car off the road, with air-time coins.
+- **Drift leaderboard:** a shared board for the best drift score of the day.
 - **Arcade mode:** checkpoints add time to a countdown clock, classic arcade style.
 - **Replays:** watch your best run back from a chase or TV camera.
 - **Weekly leaderboard:** a shared board for the weekly challenge (needs a new storage rule).
-- **Seasons and ranks for online rooms:** points from online races, ranks from Bronze to Diamond, reset every month.
-- **Missions:** small daily jobs such as "10 close calls in Neon City" for coins.
-- **More cars:** a kei car, a rally car with good off-road grip, and a secret one unlocked by the Legend achievement.
+- **Shared season ladder:** season points on a board everyone can see (needs a new storage rule).
+- **More packs:** a Rally Pack (good off-road grip), a Classics Pack, and a secret car unlocked by the Legend achievement.
 - **More places:** a rainy Tokyo-style expressway, a beach boardwalk and a frozen lake with ice-road physics.
 - **Car colours from photos:** pick a paint from any picture.
 - **Tournaments:** a 4-race cup in an online room with points per finish.

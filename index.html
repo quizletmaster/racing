@@ -7,7 +7,7 @@
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Race a new seeded track every day across eight places: snowy pass, desert dunes, sunset coast, pine valley, neon city, volcano ridge, autumn maple lanes and a lunar loop. Race CPU rivals, play a 12-event career over three cups, take on a weekly challenge against hard rivals, or create an online room with a 4-letter code and race friends live. Dodge traffic, watch parts fly in crashes, beat your ghost and checkpoint splits, earn coins for cars, paints, decals and upgrades, chase bronze, silver and gold medals, unlock 22 achievements, use the minimap, and top the shared daily leaderboard. Works with a controller and on phones.">
+<meta name="claude:search" content="An 8-bit arcade racing game with the camera behind the car, in the style of classic pseudo-3D racers. Race a new seeded track every day, with daily twists like mirrored tracks, rush hour and supercar day, across places from snowy passes and neon city to a volcano, a lunar loop and a stunt Jump Park with ramps. Race CPU rivals, play a 12-event career, take on a weekly challenge, finish 3 daily missions, or race friends live in online rooms with monthly seasons and ranks from Bronze to Diamond. Drift for points, fly off jumps, shift gears by hand, honk your horn, check the rear-view mirror, earn coins for cars, paints and upgrades, unlock the Supercar Pack of five original hypercars, chase medals and 26 achievements, and top the shared daily leaderboard. Works with a controller and on phones.">
 <style>
   html, body { margin: 0; height: 100%; background: #07060d; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -3925,7 +3925,7 @@ function drawCountdown() {
   if (n <= 3 && n >= 1) { const sc = 8; text(ctx, String(n), W / 2, 52, n === 1 ? '#ffd23a' : '#ffffff', sc, 'center', '#1a0c24'); }
   text(ctx, THEMES[G.theme].name + '  ' + modeLabel(), W / 2, 100, '#ffffff', 1, 'center');
   text(ctx, PAD.on ? 'RT/A GAS  LT/X BRAKE  STICK STEER  START PAUSE' : 'UP/W GAS  DOWN/S BRAKE  LEFT/RIGHT STEER', W / 2, 110, '#c8c8e8', 1, 'center');
-  if (!G.touch) text(ctx, 'P: PAUSE   G: GHOST ' + (G.ghostOn ? 'ON' : 'OFF') + '   M: SOUND', W / 2, 120, '#9aa0c0', 1, 'center');
+  if (!G.touch) text(ctx, 'P: PAUSE   G: GHOST ' + (G.ghostOn ? 'ON' : 'OFF') + '   H: HORN' + (OPT.manual ? '   E/Q: GEARS' : '   M: SOUND'), W / 2, 120, '#9aa0c0', 1, 'center');
   if (G.ghost && G.ghostOn) text(ctx, G.ghost.name ? 'RACING ' + G.ghost.name + "'S GHOST" : 'RACING YOUR BEST: ' + fmtTime(G.best && G.best.time), W / 2, 130, '#c8c8ff', 1, 'center');
   if (G.medalT) drawMedalLine(140, G.medalT);
   const cfg = raceCfg();
