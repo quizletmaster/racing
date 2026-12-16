@@ -3078,8 +3078,22 @@ function drawFree() {
 /* ---------- garage: cars, paint, decals and Free Run upgrades, bought with coins ---------- */
 function openGarage() { G.state = 'garage'; G.gRow = 0; G.gCar = G.carIdx; G.gPaint = readPaint(G.carIdx); G.gDecal = readDecal(G.carIdx); }
 function closeGarage() { toTitle(); }
+/* redeem codes: kept as hashes, so reading the page doesn't give them away; each works once per device */
+const REDEEM = [{ h: 488852939, coins: 10000 }];
+const usedCodes = () => { try { return JSON.parse(load('dd.codes') || '[]'); } catch (e) { return []; } };
+function redeemCode(v) {
+  const h = hashStr('DDCODE|' + String(v).toUpperCase()), c = REDEEM.find(x => x.h === h);
+  if (!c) { note('CODE NOT FOUND'); beep(160, 0.15, 0.1); return false; }
+  const used = usedCodes();
+  if (used.includes(h)) { note('CODE ALREADY USED'); beep(160, 0.15, 0.1); return false; }
+  used.push(h); store('dd.codes', JSON.stringify(used));
+  SAVE.coins += c.coins; saveGame(); achCheck();
+  G.achQ.push([c.coins.toLocaleString('en-US') + ' COINS', c.coins, 'CODE']);
+  return true;
+}
 function garageAction() {
   const car = CARS[G.gCar], owned = ownsCar(G.gCar);
+  if (G.gRow === 6) return { code: true };
   if (G.gRow === 0) return owned ? null : { what: car.name, cost: PRICES.car[car.id], buy: () => { SAVE.cars.push(car.id); if (!SAVE.paints.includes(car.paint)) SAVE.paints.push(car.paint); G.gPaint = car.paint; setCar(G.gCar, car.paint); } };
   if (!owned) return { locked: true };
   if (G.gRow === 1) return SAVE.paints.includes(G.gPaint) ? null : { what: PAINT_NAMES[G.gPaint] + ' PAINT', cost: PRICES.paint, buy: () => { SAVE.paints.push(G.gPaint); setCar(G.gCar, G.gPaint); } };
@@ -3090,6 +3104,7 @@ function garageAction() {
 }
 function garageBuy() {
   const a = garageAction();
+  if (a && a.code) { askText({ title: 'ENTER A CODE', label: 'TYPE A CODE TO UNLOCK A REWARD', max: 16 }, v => redeemCode(v)); return; }
   if (!a || a.maxed) { closeGarage(); beep(660, 0.06, 0.1); return; }
   if (a.locked) { note('BUY THE CAR FIRST'); beep(160, 0.15, 0.1); return; }
   if (SAVE.coins < a.cost) { note('NEED ' + (a.cost - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
@@ -3098,8 +3113,8 @@ function garageBuy() {
 }
 function garageNav(n) {
   const car = CARS[G.gCar], owned = ownsCar(G.gCar);
-  if (n === 'up') G.gRow = (G.gRow + 5) % 6;
-  if (n === 'down') G.gRow = (G.gRow + 1) % 6;
+  if (n === 'up') G.gRow = (G.gRow + 6) % 7;
+  if (n === 'down') G.gRow = (G.gRow + 1) % 7;
   if (n === 'left' || n === 'right') {
     const d = n === 'left' ? -1 : 1;
     if (G.gRow === 0) { G.gCar = (G.gCar + d + CARS.length) % CARS.length; G.gPaint = readPaint(G.gCar); G.gDecal = readDecal(G.gCar); if (ownsCar(G.gCar)) setCar(G.gCar, G.gPaint); }
@@ -3124,12 +3139,13 @@ function drawGarage() {
   text(ctx, 'GARAGE', 184, 4, '#ffd23a', 2);
   drawCoins(W - 4, 6, SAVE.coins, 'right');
   const rows = [['CAR', car.name, owned ? null : PRICES.car[car.id]], ['PAINT', PAINT_NAMES[G.gPaint], SAVE.paints.includes(G.gPaint) ? null : PRICES.paint],
-    ['DECAL', DECALS[G.gDecal], SAVE.decals.includes(G.gDecal) ? null : PRICES.decal[G.gDecal]], ['ENGINE', u.e], ['GRIP', u.g], ['BOOST', u.b]];
+    ['DECAL', DECALS[G.gDecal], SAVE.decals.includes(G.gDecal) ? null : PRICES.decal[G.gDecal]], ['ENGINE', u.e], ['GRIP', u.g], ['BOOST', u.b], ['CODES', 'ENTER A CODE']];
   rows.forEach((r, i) => {
-    const y = 22 + i * 11, sel = G.gRow === i, dim = !owned && i > 0;
+    const y = 21 + i * 10, sel = G.gRow === i, dim = !owned && i > 0 && i < 6;
     if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(182, y - 2, 136, 10); }
     text(ctx, r[0], 186, y, dim ? '#4a4a66' : '#9aa0c0', 1);
-    if (i < 3) {
+    if (i === 6) text(ctx, r[1], 216, y, sel ? '#ffd23a' : '#9ad8ff', 1);
+    else if (i < 3) {
       text(ctx, (sel ? '<' : '') + r[1] + (sel ? '>' : ''), 216, y, dim ? '#4a4a66' : '#ffffff', 1);
       if (r[2] != null && !dim) drawCoins(316, y, r[2], 'right', SAVE.coins >= r[2] ? '#ffd23a' : '#ff6a5a');
     } else {
@@ -3153,9 +3169,9 @@ function drawGarage() {
   for (const wd of words) { if ((line + ' ' + wd).trim().length > 32) { text(ctx, line.trim(), 186, ly, '#7affa8', 1); ly += 7; line = ''; } line += ' ' + wd; }
   text(ctx, line.trim(), 186, ly, '#7affa8', 1);
   const a = garageAction();
-  let hint = !a ? (G.touch ? 'GAS: DONE' : 'ENTER: DONE') : a.locked ? 'BUY THE CAR FIRST' : a.maxed ? 'MAXED OUT' : SAVE.coins >= a.cost ? (G.touch ? 'GAS' : 'ENTER') + ': BUY FOR ' + a.cost : 'NEED ' + (a.cost - SAVE.coins) + ' MORE COINS';
-  text(ctx, hint, 250, 157, a && !a.locked && !a.maxed ? (SAVE.coins >= a.cost ? '#ffd23a' : '#ff6a5a') : '#ffffff', 1, 'center');
-  text(ctx, G.gRow >= 3 ? 'UPGRADES ONLY COUNT IN FREE RUN' : (G.touch ? 'BRAKE: NEXT ROW   MENU: BACK' : 'UP/DN ROW  <> CHANGE  ESC: BACK'), 250, 168, '#9aa0c0', 1, 'center');
+  let hint = a && a.code ? (G.touch ? 'GAS' : 'ENTER') + ': TYPE A CODE' : !a ? (G.touch ? 'GAS: DONE' : 'ENTER: DONE') : a.locked ? 'BUY THE CAR FIRST' : a.maxed ? 'MAXED OUT' : SAVE.coins >= a.cost ? (G.touch ? 'GAS' : 'ENTER') + ': BUY FOR ' + a.cost : 'NEED ' + (a.cost - SAVE.coins) + ' MORE COINS';
+  text(ctx, hint, 250, 157, a && a.code ? '#9ad8ff' : a && !a.locked && !a.maxed ? (SAVE.coins >= a.cost ? '#ffd23a' : '#ff6a5a') : '#ffffff', 1, 'center');
+  text(ctx, G.gRow === 6 ? 'EACH CODE WORKS ONCE' : G.gRow >= 3 ? 'UPGRADES ONLY COUNT IN FREE RUN' : (G.touch ? 'BRAKE: NEXT ROW   MENU: BACK' : 'UP/DN ROW  <> CHANGE  ESC: BACK'), 250, 168, '#9aa0c0', 1, 'center');
 }
 
 
@@ -3346,7 +3362,7 @@ function settingsNav(n) {
   if (n === 'back') { applyOpt(); toTitle(); }
 }
 function resetProgress() {
-  const keep = ['dd.opt', 'dd.name', 'dd.post', 'dd.snd', 'dd.muted'];
+  const keep = ['dd.opt', 'dd.name', 'dd.post', 'dd.snd', 'dd.muted', 'dd.codes'];     // used codes stay used
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('dd.') && !keep.includes(k)) localStorage.removeItem(k); } catch (e) { }
   SAVE = loadSave(); setCar(1, CARS[1].paint); G.resetN = 0;
   note('PROGRESS RESET'); toTitle();
