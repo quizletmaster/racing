@@ -2382,7 +2382,7 @@ function finishRace() {
   if (G.online) netPresence({ st: 'done', ft: Math.round(total * 1000) / 1000, d: Math.round(G.raceLen) });
   beep(660, 0.12, 0.15); setTimeout(() => beep(880, 0.12, 0.15), 130); setTimeout(() => beep(1320, 0.3, 0.15), 260);
 }
-function modeLabel() { return G.mode === 'daily' ? 'DAILY #' + today().num : G.mode === 'career' ? 'CAREER EVENT ' + (G.careerIdx + 1) : G.mode === 'weekly' ? 'WEEKLY CHALLENGE' : G.mode === 'room' ? 'ROOM ' + NET.code : 'CODE ' + G.freeCode; }
+function modeLabel() { return G.mode === 'daily' ? 'DAILY #' + today().num : G.mode === 'career' ? 'CAREER EVENT ' + (G.careerIdx + 1) : G.mode === 'weekly' ? 'WEEKLY CHALLENGE' : G.mode === 'room' ? (G.netCfg && G.netCfg.cup ? 'CUP ROUND ' + (G.netCfg.cup.round + 1) + '/' + CUP_N : 'ROOM ' + NET.code) : 'CODE ' + G.freeCode; }
 /* the weekly challenge: Monday to Sunday, one track, one car and 5 hard rivals, the same for everyone */
 function weekly() {
   const d = new Date(), dow = (d.getDay() + 6) % 7, mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
@@ -2401,7 +2401,7 @@ function toTitle() { G.testCar = null; G.state = 'title'; G.mode = 'daily'; G.on
      set (host's lobby settings), cfg (host's race: rid, theme, laps, rule),
      rid (race I am in), d distance raced, x lane position, v speed, ft finish time.
    Everything heard from others is untrusted and cleaned before use. */
-const NET = { room: null, code: '', name: '', j: 0, peers: [], seenRid: null, sendT: 0, remote: new Map(), set: { theme: 0, laps: 2, rule: -1, traffic: 2, weather: 0 }, row: 0, joining: false };
+const NET = { room: null, code: '', name: '', j: 0, peers: [], seenRid: null, sendT: 0, remote: new Map(), set: { theme: 0, laps: 2, rule: -1, traffic: 2, weather: 0, cup: 0 }, row: 0, joining: false, cup: null };
 let roomPromise = null;
 function getRoom() {
   if (!roomPromise) {
@@ -2563,7 +2563,7 @@ async function netJoin(code, name) {
 function netLeave() {
   if (NET.room) { const r = NET.room; NET.room = null; r.leave().catch(() => {}); }
   if (NET.unsub) { NET.unsub(); NET.unsub = null; }
-  NET.peers = []; G.online = false; G.netCfg = null;
+  NET.peers = []; G.online = false; G.netCfg = null; NET.cup = null;
 }
 function netMe(q) { return q.isMe && q.sameTab; }
 function netHost() {
@@ -2586,7 +2586,33 @@ function cleanCfg(c) {
   const rid = String(c.rid || '').replace(/[^A-Z0-9]/g, '').slice(0, 12);
   if (!rid) return null;
   const theme = num(c.theme, 0, NT - 1, 0) | 0, w = num(c.weather, 0, 2, 0) | 0;
-  return { rid, theme, laps: num(c.laps, 1, 5, 2) | 0, rule: num(c.rule, -1, CARS.length - 1, -1) | 0, traffic: num(c.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0 };
+  let cup = null;
+  if (c.cup && typeof c.cup === 'object') { const id = String(c.cup.id || '').replace(/[^A-Z0-9]/g, '').slice(0, 12); if (id) cup = { id, round: num(c.cup.round, 0, CUP_N - 1, 0) | 0 }; }
+  return { rid, theme, laps: num(c.laps, 1, 5, 2) | 0, rule: num(c.rule, -1, CARS.length - 1, -1) | 0, traffic: num(c.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0, cup };
+}
+/* ---------- tournaments: a 4-race cup in an online room. Points per finish, the same table on every screen ---------- */
+const CUP_N = 4, CUP_PTS = [10, 8, 6, 5, 4, 3, 2, 1], CUP_PRIZE = [150, 90, 60, 30];
+const cupThemes = id => { const rng = mulberry32(hashStr('CUP|' + id)), out = []; while (out.length < CUP_N) { const t = (rng() * NT) | 0; if (!out.includes(t)) out.push(t); } return out; };
+function cupNew(id) { NET.cup = { id, done: [], pts: {}, names: {}, over: false, paid: false }; return NET.cup; }
+function cupRecord() {                                   // once everyone is in, turn this round's finish order into points
+  const C = NET.cup, cfg = G.netCfg;
+  if (!C || !cfg || !cfg.cup || cfg.cup.id !== C.id || C.done.includes(cfg.cup.round)) return;
+  const rows = netStandings();
+  if (!rows.length || !rows.every(r => r.done || r.left)) return;
+  let pos = 0;
+  for (const r of rows) { C.names[r.id] = r.name; C.pts[r.id] = (C.pts[r.id] || 0) + (r.done ? CUP_PTS[pos++] || 1 : 0); }
+  C.done.push(cfg.cup.round);
+  if (C.done.length >= CUP_N) { C.over = true; cupFinish(); }
+}
+function cupTable() { const C = NET.cup; if (!C) return []; return Object.keys(C.pts).map(id => ({ id, name: C.names[id], pts: C.pts[id], me: id === netMyId() })).sort((a, b) => b.pts - a.pts); }
+function netMyId() { const q = NET.peers.find(netMe); return q ? q.peer : ''; }
+function cupFinish() {
+  const C = NET.cup; if (C.paid) return; C.paid = true;
+  const pos = cupTable().findIndex(r => r.me);
+  if (pos < 0) return;
+  const prize = CUP_PRIZE[pos] || 15; SAVE.coins += prize; SAVE.st.cups = (SAVE.st.cups | 0) + (pos === 0 ? 1 : 0);
+  if (pos === 0) season().pts += 20;
+  G.achQ.push([ordinal(pos + 1).toUpperCase() + ' IN THE CUP', prize, 'TOURNAMENT']); saveGame(); achCheck();
 }
 function hostSettings() {
   const h = netHost();
@@ -2594,11 +2620,12 @@ function hostSettings() {
   if (netMe(h)) return NET.set;
   const st = h.presence.set || {};
   const theme = num(st.theme, 0, NT - 1, 0) | 0, w = num(st.weather, 0, 2, 0) | 0;
-  return { theme, laps: num(st.laps, 1, 5, 2) | 0, rule: num(st.rule, -1, CARS.length - 1, -1) | 0, traffic: num(st.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0 };
+  return { theme, laps: num(st.laps, 1, 5, 2) | 0, rule: num(st.rule, -1, CARS.length - 1, -1) | 0, traffic: num(st.traffic, 0, 3, 2) | 0, weather: weatherOpts(theme).includes(w) ? w : 0, cup: num(st.cup, 0, 1, 0) | 0 };
 }
 function lobbyUpdate(nav) {
   if (!NET.room) { toTitle(); return; }
-  const host = amHost(), rows = host ? 6 : 1;
+  cupRecord();
+  const host = amHost(), rows = host ? 7 : 1;
   NET.row = Math.min(NET.row, rows - 1);
   for (const n of nav) {
     if (n === 'back') { netLeave(); toTitle(); return; }
@@ -2612,10 +2639,17 @@ function lobbyUpdate(nav) {
       else if (NET.row === 5) { const o = weatherOpts(NET.set.theme); NET.set.weather = o[(o.indexOf(NET.set.weather) + d + o.length) % o.length]; }
       else if (NET.row === 2) NET.set.laps = clamp(NET.set.laps + d, 1, 5);
       else if (NET.row === 3) NET.set.rule = ((NET.set.rule + 1 + d) % (CARS.length + 1) + CARS.length + 1) % (CARS.length + 1) - 1;
+      else if (NET.row === 6) { NET.set.cup = NET.set.cup ? 0 : 1; if (!NET.set.cup) NET.cup = null; }
       beep(520, 0.04, 0.08);
     }
     if (n === 'ok' && host) {
       const cfg = { rid: randCode() + (Date.now() % 1000), theme: NET.set.theme, laps: NET.set.laps, rule: NET.set.rule, traffic: NET.set.traffic, weather: NET.set.weather };
+      if (NET.set.cup) {                                   // next round of the cup, or a new cup
+        let C = NET.cup;
+        if (!C || C.over) C = cupNew(randCode() + (Date.now() % 100));
+        const round = C.done.length, th = cupThemes(C.id)[round];
+        cfg.cup = { id: C.id, round }; cfg.theme = th; if (!weatherOpts(th).includes(cfg.weather)) cfg.weather = 0;
+      }
       NET.seenRid = cfg.rid;
       netStartRace(cfg);
       netPresence({ cfg, st: 'race', rid: cfg.rid, d: 0, ft: null });
@@ -2630,6 +2664,8 @@ function lobbyUpdate(nav) {
     const cfg = cleanCfg(h.presence.cfg);
     if (cfg && h.presence.st === 'race' && cfg.rid !== NET.seenRid && num(h.presence.d, 0, 1e9, 0) < 400) {
       NET.seenRid = cfg.rid;
+      if (cfg.cup && (!NET.cup || NET.cup.id !== cfg.cup.id)) cupNew(cfg.cup.id);
+      if (!cfg.cup) NET.cup = null;
       netStartRace(cfg);
       netPresence({ st: 'race', rid: cfg.rid, d: 0, ft: null });
       return;
@@ -2690,10 +2726,10 @@ function netStandings() {
     const pr = q.presence || {};
     if (pr.rid !== G.netCfg.rid) continue;
     const me = netMe(q);
-    rows.push({ name: cleanName(pr.n) || 'RACER', me, car: CARS[num(pr.car, 0, CARS.length - 1, num(pr.c, 0, 5, 0)) | 0].name,
-      done: me ? G.state === 'netres' : typeof pr.ft === 'number', ft: me ? G.finalTime : num(pr.ft, 0, 1e5, null), d: me ? G.raceDist : num(pr.d, 0, 1e9, 0), left: pr.st === 'lobby' && typeof pr.ft !== 'number' });
+    rows.push({ id: q.peer, name: cleanName(pr.n) || 'RACER', me, car: CARS[num(pr.car, 0, CARS.length - 1, num(pr.c, 0, 5, 0)) | 0].name,
+      done: me ? G.state === 'netres' : typeof pr.ft === 'number', ft: me ? Math.round(G.finalTime * 1000) / 1000 : num(pr.ft, 0, 1e5, null), d: me ? G.raceDist : num(pr.d, 0, 1e9, 0), left: pr.st === 'lobby' && typeof pr.ft !== 'number' });
   }
-  rows.sort((a, b) => (b.done - a.done) || (a.done ? a.ft - b.ft : b.d - a.d));
+  rows.sort((a, b) => (b.done - a.done) || (a.done ? (a.ft - b.ft) || (a.id < b.id ? -1 : 1) : b.d - a.d));     // a dead heat goes the same way on every screen
   return rows;
 }
 function drawLobby() {
@@ -2710,21 +2746,25 @@ function drawLobby() {
     rankBadge(3, y - 1, num(pr.rk, 0, 4, 0) | 0, true);
     text(ctx, (cleanName(pr.n) || 'RACER') + (me ? ' (YOU)' : ''), 12, y, me ? '#7affa8' : '#ffffff', 1);
     text(ctx, q === h ? 'HOST' : st, 150, y, q === h ? '#ffd23a' : '#9aa0c0', 1, 'right');
-    text(ctx, CARS[num(pr.c, 0, CARS.length - 1, 0) | 0].name, 104, y, '#c8c8e8', 1, 'right');
+    if (NET.cup) text(ctx, (NET.cup.pts[q.peer] || 0) + ' PTS', 104, y, '#ffd23a', 1, 'right');
+    else text(ctx, CARS[num(pr.c, 0, CARS.length - 1, 0) | 0].name, 104, y, '#c8c8e8', 1, 'right');
   });
   if (list.length > 9) text(ctx, '+' + (list.length - 9) + ' MORE', 12, 143, '#9aa0c0', 1);
   const host = amHost(), set = hostSettings();
   panel(164, 30, 150, 116);
   text(ctx, host ? 'YOU ARE THE HOST' : 'RACE SETTINGS', 170, 34, host ? '#ffd23a' : '#9aa0c0', 1);
-  const rows = [['MY CAR', CARS[G.carIdx].name], ['TRACK', THEMES[set.theme].name], ['LAPS', String(set.laps)], ['CARS', set.rule < 0 ? 'OWN CHOICE' : 'ALL ' + CARS[set.rule].name], ['TRAFFIC', TRAFFIC_NAMES[set.traffic]], ['WEATHER', weatherName(set.theme, set.weather)]];
+  const C = NET.cup, cupTrack = C && !C.over ? THEMES[cupThemes(C.id)[C.done.length]].name + ' (CUP)' : set.cup ? 'PICKED BY THE CUP' : THEMES[set.theme].name;
+  const rows = [['MY CAR', CARS[G.carIdx].name], ['TRACK', cupTrack], ['LAPS', String(set.laps)], ['CARS', set.rule < 0 ? 'OWN CHOICE' : 'ALL ' + CARS[set.rule].name], ['TRAFFIC', TRAFFIC_NAMES[set.traffic]], ['WEATHER', weatherName(set.theme, set.weather)],
+    ['MODE', set.cup ? 'CUP OF ' + CUP_N + ' RACES' + (C ? ' (' + (C.over ? 'OVER' : 'ROUND ' + (C.done.length + 1)) + ')' : '') : 'SINGLE RACE']];
   rows.forEach(([k, v], i) => {
-    const y = 44 + i * 16, sel = NET.row === i && (host || i === 0);
-    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(166, y - 2, 146, 15); }
+    const y = 44 + i * 14, sel = NET.row === i && (host || i === 0);
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(166, y - 2, 146, 14); }
     text(ctx, k, 170, y, '#9aa0c0', 1);
     text(ctx, (sel ? '< ' : '') + v + (sel ? ' >' : ''), 170, y + 7, '#ffffff', 1);
   });
   const busy = h && !netMe(h) && h.presence.st === 'race' && num(h.presence.d, 0, 1e9, 0) >= 400;
-  const msg = host ? 'ENTER: START THE RACE' : busy ? 'RACE IN PROGRESS. YOU JOIN THE NEXT ONE' : 'WAITING FOR THE HOST TO START';
+  if (C && C.over) { const top = cupTable()[0]; if (top) text(ctx, 'CUP WINNER: ' + top.name + ' WITH ' + top.pts + ' PTS', W / 2, 24 + 0, '#ffd23a', 1, 'center'); }
+  const msg = host ? (set.cup ? (C && !C.over ? 'ENTER: START ROUND ' + (C.done.length + 1) + ' OF ' + CUP_N : 'ENTER: START A NEW CUP') : 'ENTER: START THE RACE') : busy ? 'RACE IN PROGRESS. YOU JOIN THE NEXT ONE' : 'WAITING FOR THE HOST TO START';
   if (host || (G.clock * 2 | 0) % 2 === 0) text(ctx, msg, W / 2, 152, host ? '#7affa8' : '#ffffff', 1, 'center');
   text(ctx, (host ? 'UP/DN ROW  <> CHANGE  ' : '<> CHANGE CAR  ') + 'ESC: LEAVE', W / 2, 164, '#9aa0c0', 1, 'center');
   if (G.toast) text(ctx, G.toast, W / 2, 172, '#ff6a5a', 1, 'center');
@@ -2743,7 +2783,12 @@ function drawNetResults() {
     text(ctx, r.done && r.ft != null ? fmtTime(r.ft) : r.left ? 'LEFT' : 'LAP ' + lap + '/' + G.laps, W / 2 + 100, y, r.done ? col : '#9aa0c0', 1, 'right');
   });
   const all = rows.length && rows.every(r => r.done || r.left);
-  text(ctx, all ? 'EVERYONE IS IN' : 'WAITING FOR OTHERS TO FINISH', W / 2, 126, '#9ad8ff', 1, 'center');
+  cupRecord();
+  const C = NET.cup;
+  if (C && G.netCfg && G.netCfg.cup) {
+    const tb = cupTable().slice(0, 3).map((r, i) => (i + 1) + '.' + r.name + ' ' + r.pts).join('  ');
+    text(ctx, 'CUP ' + (C.over ? 'FINAL' : 'AFTER ROUND ' + (G.netCfg.cup.round + 1) + '/' + CUP_N) + ': ' + (C.done.includes(G.netCfg.cup.round) ? tb : 'WAITING'), W / 2, 126, C.over ? '#ffd23a' : '#9ad8ff', 1, 'center', null);
+  } else text(ctx, all ? 'EVERYONE IS IN' : 'WAITING FOR OTHERS TO FINISH', W / 2, 126, '#9ad8ff', 1, 'center');
   drawShareButton(135); drawReplayButton(135);
   text(ctx, 'ENTER: BACK TO THE LOBBY', W / 2, 150, '#ffffff', 1, 'center');
 }
@@ -3910,6 +3955,7 @@ const ACH = [
   ['missions', 'ON A MISSION', 'FINISH ALL 3 DAILY MISSIONS', 60, () => SAVE.mis && SAVE.mis.all],
   ['crush', 'CAR CRUSHER', 'FLATTEN 10 CARS WITH A MONSTER TRUCK', 100, st => st.crush >= 10],
   ['bash', 'BULLDOZER', 'SHOVE 25 CARS OUT OF THE WAY', 60, st => st.bash >= 25],
+  ['cup', 'CUP WINNER', 'WIN A 4-RACE CUP IN AN ONLINE ROOM', 150, st => st.cups >= 1],
   ['rich', 'BIG EARNER', 'EARN 2000 COINS IN TOTAL', 100, st => st.earned >= 2000]
 ];
 function recordRace() {
@@ -3976,11 +4022,11 @@ function drawProfile() {
   const rows = Math.ceil(ACH.length / 2);
   text(ctx, 'ACHIEVEMENTS ' + done + '/' + ACH.length, 218, 20, '#9ad8ff', 1, 'center');
   ACH.forEach(([id, name], i) => {
-    const c = i >= rows ? 1 : 0, r = i % rows, x = 121 + c * 98, y = 28 + r * 10, sel = G.pSel === i, got = SAVE.ach[id];
-    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.25)'; ctx.fillRect(x - 1, y - 2, 97, 10); }
-    if (got) medalIcon(x + 1, y - 2, 3); else { ctx.fillStyle = '#3a3458'; ctx.fillRect(x + 1, y, 7, 6); }
+    const c = i >= rows ? 1 : 0, r = i % rows, x = 121 + c * 98, y = 28 + r * 8, sel = G.pSel === i, got = SAVE.ach[id];
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.25)'; ctx.fillRect(x - 1, y - 1, 97, 8); }
+    if (got) { ctx.fillStyle = '#c0381e'; ctx.fillRect(x + 3, y - 1, 3, 1); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x + 2, y, 5, 5); ctx.fillStyle = '#fff6c0'; ctx.fillRect(x + 3, y + 1, 1, 2); } else { ctx.fillStyle = '#3a3458'; ctx.fillRect(x + 2, y, 5, 5); }
     text(ctx, name, x + 11, y, got ? '#ffffff' : '#6a6a88', 1, 'left', null);
-    G.hits.push({ x: x - 1, y: y - 2, w: 97, h: 10, fn: () => { G.pSel = i; } });
+    G.hits.push({ x: x - 1, y: y - 1, w: 97, h: 8, fn: () => { G.pSel = i; } });
   });
   const a = ACH[G.pSel];
   text(ctx, a[2], W / 2 + 58, 157, SAVE.ach[a[0]] ? '#7affa8' : '#c8c8e8', 1, 'center');
