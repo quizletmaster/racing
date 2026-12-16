@@ -1715,10 +1715,11 @@ function resetPlayer() {
   Object.assign(player, { h: undefined, vz: 0, air: 0, airT: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
   player.pos = ((4 * SEG_L - SEG_L * 0.6 - PLAYER_Z) % G.track.length + G.track.length) % G.track.length;
 }
+const gearR = (car, g) => g === 6 && car.g6 ? car.g6 : GEARS[g];          // the gearbox part lowers 6th (overdrive)
 function engineForce(car, v, gear, thr) {
-  const rpm = v / WR * GEARS[gear] * car.final * 60 / TAU;
+  const rpm = v / WR * gearR(car, gear) * car.final * 60 / TAU;
   if (thr <= 0 || rpm >= REDLINE) return 0;
-  return thr * car.torque * tqCurve(Math.max(rpm, IDLE + 2200 * thr)) * GEARS[gear] * car.final * 0.9 / WR;
+  return thr * car.torque * tqCurve(Math.max(rpm, IDLE + 2200 * thr)) * gearR(car, gear) * car.final * 0.9 / WR;
 }
 const manualOn = () => OPT.manual && !G.auto && !SIM && p_isMe() && (G.state === 'race' || G.state === 'countdown');
 function p_isMe() { return true; }
@@ -1727,14 +1728,14 @@ function shiftGear(d) {
   if (!manualOn() || p.shiftT > 0.06) return;
   const ng = p.gear + d;
   if (ng < 1 || ng > 6) { beep(140, 0.06, 0.06); return; }
-  const rpm = p.v / WR * GEARS[ng] * car.final * 60 / TAU;
+  const rpm = p.v / WR * gearR(car, ng) * car.final * 60 / TAU;
   if (d < 0 && rpm > REDLINE + 150) { beep(140, 0.08, 0.07); note('TOO FAST FOR GEAR ' + ng); return; }     // saves the engine
   p.gear = ng; p.shiftT = d > 0 ? 0.16 : 0.12;
   if (d > 0) sfxShift(); else { beep(240, 0.05, 0.05); setTimeout(() => beep(420, 0.05, 0.05), 40); }
 }
 function gearbox(car, p, dt, thr) {
   p.shiftT -= dt;
-  const rpmAt = (g) => p.v / WR * GEARS[g] * car.final * 60 / TAU;
+  const rpmAt = (g) => p.v / WR * gearR(car, g) * car.final * 60 / TAU;
   if (manualOn()) {
     const target = Math.max(IDLE, rpmAt(p.gear), IDLE + thr * 2600 * (p.v < 3 || p.shiftT > 0 ? 1 : 0.2));
     p.rpm = damp(p.rpm, Math.min(REDLINE + 60, target), 11, dt);
@@ -1783,7 +1784,7 @@ function drawAirDrift() {
 function landed(p, hit, t) {
   if (SIM) return;
   if (hit < -4) { p.shake = Math.min(1, -hit / 14); if (OPT.vibe && navigator.vibrate) try { navigator.vibrate(30); } catch (e) { } beep(70, 0.18, 0.2, 'triangle'); }
-  if (hit < -9) p.v *= 0.94;                                   // a heavy landing scrubs speed
+  if (hit < -9 - (G.car.soft || 0) * 1.5) p.v *= 0.94;                                   // a heavy landing scrubs speed
   const cs = p.carScreen;
   if (cs) for (let i = 0; i < 10; i++) puff(cs.x + (Math.random() - 0.5) * cs.hw * 2, cs.y, i % 2 ? '#d8d0c0' : '#ffd860', (Math.random() - 0.5) * 60, 10 + Math.random() * 20, 0.5, 2);
   if (G.state === 'race' && t > 0.35) { G.airTotal += t; G.airBest = Math.max(G.airBest, t); G.airFlash = 1.2; G.airLast = t; }
@@ -1822,7 +1823,8 @@ function driveStep(dt, inp) {
   const demand = p.steer * avail * 1.15 * car.steer * Math.min(1, p.v / 10);
   const tyre = flying ? demand * 0.08 : clamp(demand, -avail, avail);
   const aLat = tyre - cent;
-  const over = Math.max(Math.abs(demand) - avail * 0.92, Math.abs(cent) - avail * 0.92);
+  let over = Math.max(Math.abs(demand) - avail * 0.92, Math.abs(cent) - avail * 0.92);
+  if (car.rearBias && brk > 0.1 && Math.abs(p.steer) > 0.2) over = Math.max(over, avail * (0.2 + car.rearBias * 0.5) * brk);
   const slideT = clamp(over / (avail * 0.35), 0, 1) * clamp(p.v / 14, 0, 1);
   p.slide = damp(p.slide, slideT, 8, dt);
   p.slideDir = Math.sign(aLat) || p.slideDir;
@@ -1987,7 +1989,7 @@ function carStats(car) {
   for (let i = 0; i < 120 * 60; i++) {
     const dt = 1 / 120;
     p.shiftT -= dt;
-    const rpmAt = (g) => p.v / WR * GEARS[g] * car.final * 60 / TAU;
+    const rpmAt = (g) => p.v / WR * gearR(car, g) * car.final * 60 / TAU;
     if (p.shiftT <= 0 && p.gear < 6 && rpmAt(p.gear) > 6700) { p.gear++; p.shiftT = 0.28; }
     let Fd = engineForce(car, p.v, p.gear, 1); if (p.shiftT > 0) Fd *= 0.2;
     Fd = Math.min(Fd, car.grip * 9.81 * car.mass * (car.launch || 0.62));
@@ -2156,7 +2158,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, pkPack: null, mSel: 0, seasonPts: 0, boostN: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, moRow: 0, pkPack: null, mSel: 0, seasonPts: 0, boostN: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -2258,6 +2260,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'mods') {
+    for (const n of nav) { if (G.state !== 'mods') break; modsNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'missions') {
     for (const n of nav) { if (G.state !== 'missions') break; missionsNav(n); }
@@ -3032,7 +3037,11 @@ function loadSave() {
     mis: (s.mis && typeof s.mis === 'object' && Array.isArray(s.mis.list)) ? s.mis : null,
     season: (s.season && typeof s.season === 'object') ? s.season : null, seasonPast: Array.isArray(s.seasonPast) ? s.seasonPast.slice(-12) : [], st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0, crush: 0, bash: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
   };
-  for (const id of ids) { const u = s.up && s.up[id]; if (u) out.up[id] = { e: clamp(u.e | 0, 0, 3), g: clamp(u.g | 0, 0, 3), b: clamp(u.b | 0, 0, 3) }; }
+  out.tune = {};
+  for (const id of ids) {
+    const u = s.up && s.up[id]; if (u) { out.up[id] = {}; for (const k of 'egbksowa') if (u[k]) out.up[id][k] = clamp(u[k] | 0, 0, 3); }
+    const t = s.tune && s.tune[id]; if (t) { out.tune[id] = {}; for (const k of ['su', 'bb', 'gr', 'df', 'st']) if (t[k]) out.tune[id][k] = clamp(t[k] | 0, -3, 3); }
+  }
   for (const req of ['pip', 'aster']) if (!out.cars.includes(req)) out.cars.push(req);
   if (!out.decals.includes(0)) out.decals.push(0);
   return out;
@@ -3042,11 +3051,110 @@ function ownsCar(i) { return SAVE.cars.includes(CARS[i].id); }
 function nextOwnedCar(i, d) { for (let k = 1; k <= CARS.length; k++) { const j = ((i + d * k) % CARS.length + CARS.length) % CARS.length; if (ownsCar(j)) return j; } return i; }
 function carIndex(car) { return CARS.findIndex(c => c.id === car.id); }
 /* upgrades count in Free Run and Career only, so the daily race and online rooms stay fair */
+const PARTS = [
+  ['e', 'ENGINE', 'MORE TORQUE: +7% A LEVEL'],
+  ['g', 'TYRES', 'STICKIER RUBBER: +3.5% GRIP A LEVEL'],
+  ['b', 'NITRO', 'BOOST PADS PUSH 25% HARDER A LEVEL'],
+  ['k', 'BRAKES', 'BIGGER DISCS: +10% STOPPING A LEVEL'],
+  ['s', 'SUSPENSION', 'LONG-TRAVEL: LESS SLOWDOWN OFF-ROAD, A BIT MORE GRIP'],
+  ['o', 'OVERDRIVE', 'TALLER TOP GEAR: MORE TOP SPEED WHEN THE ENGINE CAN PULL IT'],
+  ['w', 'LIGHTWEIGHT', 'CARBON PANELS: -4% WEIGHT A LEVEL'],
+  ['a', 'BULL BAR', 'ARMOUR: SHOVE TRAFFIC ASIDE INSTEAD OF STOPPING. +2% WEIGHT']
+];
+const TUNES = [
+  ['su', 'SUSPENSION', 'SOFT', 'STIFF', 'STIFF: MORE GRIP ON TARMAC. SOFT: BETTER OFF-ROAD AND ON LANDINGS'],
+  ['bb', 'BRAKE BIAS', 'FRONT', 'REAR', 'REAR: THE TAIL SLIDES WHEN YOU BRAKE AND TURN (DRIFTS). FRONT: STEADY'],
+  ['gr', 'GEARING', 'ACCEL', 'TOP SPD', 'SHORT GEARS PULL HARDER. LONG GEARS (OVERDRIVE) GO FASTER FLAT OUT'],
+  ['df', 'DOWNFORCE', 'LOW', 'HIGH', 'HIGH: MORE GRIP IN CORNERS, MORE DRAG ON STRAIGHTS'],
+  ['st', 'STEERING', 'SLOW', 'QUICK', 'HOW SHARPLY THE CAR TURNS IN']
+];
+/* parts and tuning count in Free Run and Career only, so the daily race, weekly and online rooms stay fair */
 function effCar(base, force) {
   if (!force && G.mode !== 'free' && G.mode !== 'career') return base;
-  const u = SAVE && SAVE.up[base.id];
-  if (!u || (!u.e && !u.g && !u.b)) return base;
-  return Object.assign({}, base, { torque: base.torque * (1 + UPG.e[u.e]), grip: base.grip * (1 + UPG.g[u.g]), boostK: 1 + UPG.b[u.b] });
+  const u = (SAVE && SAVE.up[base.id]) || {}, t = (SAVE && SAVE.tune && SAVE.tune[base.id]) || {};
+  if (!Object.values(u).some(Boolean) && !Object.values(t).some(Boolean)) return base;
+  const L = k => clamp(u[k] | 0, 0, 3), T = k => clamp(t[k] | 0, -3, 3);
+  return Object.assign({}, base, {
+    torque: base.torque * (1 + UPG.e[L('e')]),
+    grip: base.grip * (1 + UPG.g[L('g')]) * (1 + 0.01 * L('s')) * (1 + 0.012 * T('su')) * (1 + 0.015 * T('df')),
+    boostK: 1 + UPG.b[L('b')],
+    brake: base.brake * (1 + 0.1 * L('k')) * (1 - 0.025 * Math.abs(T('bb'))),
+    off: base.off * (1 - 0.12 * L('s')) * (1 + 0.1 * T('su')),
+    g6: [0.86, 0.81, 0.76, 0.71][L('o')],
+    mass: Math.round(base.mass * (1 - 0.04 * L('w')) * (1 + 0.02 * L('a'))),
+    bash: Math.min(1, (base.bash || 0) + 0.15 * L('a')) || undefined,
+    final: base.final * (1 - 0.045 * T('gr')),
+    drag: base.drag * (1 + 0.04 * T('df')),
+    steer: base.steer * (1 + 0.05 * T('st')) * (1 - 0.02 * Math.max(0, -T('bb'))),
+    rearBias: Math.max(0, T('bb')) / 3, soft: -T('su')
+  });
+}
+const modKey = car => car.id + '|' + JSON.stringify((SAVE.up && SAVE.up[car.id]) || {}) + JSON.stringify((SAVE.tune && SAVE.tune[car.id]) || {});
+function openMods() { G.state = 'mods'; G.moRow = 0; }
+function modsNav(n) {
+  const car = CARS[G.gCar], id = car.id, rows = PARTS.length + TUNES.length + 1;
+  if (n === 'up') G.moRow = (G.moRow + rows - 1) % rows;
+  if (n === 'down') G.moRow = (G.moRow + 1) % rows;
+  const r = G.moRow;
+  if (n === 'left' || n === 'right') {
+    const d = n === 'left' ? -1 : 1;
+    if (r < PARTS.length) { G.moRow = Math.min(PARTS.length + r, rows - 1); return; }
+    if (r < PARTS.length + TUNES.length) {
+      const key = TUNES[r - PARTS.length][0]; SAVE.tune[id] = SAVE.tune[id] || {};
+      SAVE.tune[id][key] = clamp((SAVE.tune[id][key] | 0) + d, -3, 3); saveGame(); beep(440 + SAVE.tune[id][key] * 60, 0.04, 0.08);
+    } else G.moRow = PARTS.length - 1;
+    return;
+  }
+  if (n === 'ok') {
+    if (r < PARTS.length) {
+      const key = PARTS[r][0], u = SAVE.up[id] || (SAVE.up[id] = {}), lv = u[key] | 0;
+      if (lv >= 3) { note('MAXED OUT'); return; }
+      const cost = PRICES.up[lv];
+      if (SAVE.coins < cost) { note('NEED ' + (cost - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
+      SAVE.coins -= cost; u[key] = lv + 1; saveGame(); achCheck();
+      note(PARTS[r][1] + ' LEVEL ' + (lv + 1)); beep(660, 0.08, 0.1); setTimeout(() => beep(990, 0.12, 0.1), 90);
+    } else if (r === rows - 1) { SAVE.tune[id] = {}; saveGame(); note('TUNE RESET'); beep(520, 0.06, 0.08); }
+  }
+  if (n === 'back') { G.state = 'garage'; G.gRow = 3; }
+}
+function drawMods() {
+  const car = CARS[G.gCar], id = car.id, u = SAVE.up[id] || {}, t = (SAVE.tune && SAVE.tune[id]) || {};
+  ctx.fillStyle = 'rgba(8,6,18,0.9)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'MOD SHOP', 6, 4, '#ffd23a', 2); text(ctx, car.name, 86, 8, '#ffffff', 1); drawCoins(W - 5, 6, SAVE.coins, 'right');
+  text(ctx, 'PARTS', 8, 18, '#9ad8ff', 1); text(ctx, 'TUNING (FREE)', 166, 18, '#9ad8ff', 1);
+  PARTS.forEach(([key, name], i) => {
+    const y = 27 + i * 10, sel = G.moRow === i, lv = u[key] | 0;
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(4, y - 2, 154, 10); }
+    text(ctx, name, 8, y, '#c8c8e8', 1); pips(76, y, lv);
+    if (lv >= 3) text(ctx, 'MAX', 154, y, '#7affa8', 1, 'right'); else drawCoins(154, y, PRICES.up[lv], 'right', SAVE.coins >= PRICES.up[lv] ? '#ffd23a' : '#ff6a5a');
+    G.hits.push({ x: 4, y: y - 2, w: 154, h: 10, fn: () => { if (G.moRow === i) modsNav('ok'); else G.moRow = i; } });
+  });
+  TUNES.forEach(([key, name, lo, hi], i) => {
+    const r = PARTS.length + i, y = 27 + i * 12, sel = G.moRow === r, v = clamp(t[key] | 0, -3, 3);
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(162, y - 2, 154, 12); }
+    text(ctx, name, 166, y, '#c8c8e8', 1);
+    for (let k = -3; k <= 3; k++) { ctx.fillStyle = k === v ? '#ffd23a' : k === 0 ? '#5a5a78' : 'rgba(255,255,255,0.16)'; ctx.fillRect(236 + (k + 3) * 7, y, 6, 5); }
+    text(ctx, v < 0 ? lo : v > 0 ? hi : 'STOCK', 314, y + 6, v ? '#ffffff' : '#6a6a88', 1, 'right', null);
+    text(ctx, lo, 236, y + 6, '#5a5a78', 1, 'left', null);
+    G.hits.push({ x: 162, y: y - 2, w: 154, h: 12, fn: () => { if (G.moRow === r) modsNav('right'); else G.moRow = r; } });
+  });
+  const rr = PARTS.length + TUNES.length, ry = 27 + TUNES.length * 12, rsel = G.moRow === rr;
+  if (rsel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(162, ry - 2, 154, 10); }
+  text(ctx, 'RESET TUNE', 166, ry, rsel ? '#ffd23a' : '#ff8a7a', 1);
+  G.hits.push({ x: 162, y: ry - 2, w: 154, h: 10, fn: () => { if (G.moRow === rr) modsNav('ok'); else G.moRow = rr; } });
+  // live numbers: stock against yours
+  const ec = effCar(car, true), k1 = car.id + '|stock', k2 = modKey(car);
+  const s0 = G.stats[k1] || (G.stats[k1] = carStats(car)), s1 = G.stats[k2] || (G.stats[k2] = carStats(ec));
+  panel(4, 112, 312, 34, 0.7);
+  const cmp = (lb, a, b, fmt, better, x) => { text(ctx, lb, x, 116, '#9aa0c0', 1); text(ctx, fmt(b), x, 125, b === a ? '#ffffff' : better(b, a) ? '#7affa8' : '#ff8a7a', 1); text(ctx, 'STOCK ' + fmt(a), x, 134, '#5a5a78', 1, 'left', null); };
+  cmp('TOP', s0.top, s1.top, v => spdVal(v / 3.6) + ' ' + spdUnit(), (a, b) => a > b, 10);
+  cmp('0-100', s0.t100, s1.t100, v => v.toFixed(2) + 'S', (a, b) => a < b, 90);
+  cmp('GRIP', car.grip, ec.grip, v => v.toFixed(2), (a, b) => a > b, 160);
+  cmp('BRAKES', car.brake, ec.brake, v => v.toFixed(2), (a, b) => a > b, 210);
+  cmp('WEIGHT', car.mass, ec.mass, v => v + 'KG', (a, b) => a < b, 260);
+  const desc = G.moRow < PARTS.length ? PARTS[G.moRow][2] : G.moRow < rr ? TUNES[G.moRow - PARTS.length][4] : 'PUTS EVERY SLIDER BACK TO STOCK';
+  text(ctx, desc, W / 2, 152, '#7affa8', 1, 'center', null);
+  text(ctx, (G.touch ? 'GAS: BUY   <>: TUNE   MENU: BACK' : 'ENTER: BUY   <>: TUNE   ESC: BACK') + '   MODS COUNT IN FREE RUN AND CAREER', W / 2, 166, '#9aa0c0', 1, 'center', null);
 }
 function spend(n) { if (SAVE.coins < n) return false; SAVE.coins -= n; saveGame(); return true; }
 function pruneSave() {
@@ -3275,17 +3383,17 @@ function redeemCode(v) {
 }
 function garageAction() {
   const car = CARS[G.gCar], owned = ownsCar(G.gCar);
-  if (G.gRow === 6) return { code: true };
+  if (G.gRow === 4) return { code: true };
+  if (G.gRow === 3) return owned ? { mods: true } : { locked: true };
   if (G.gRow === 0) return owned ? null : { what: car.name, cost: PRICES.car[car.id], buy: () => { SAVE.cars.push(car.id); if (!SAVE.paints.includes(car.paint)) SAVE.paints.push(car.paint); G.gPaint = car.paint; setCar(G.gCar, car.paint); } };
   if (!owned) return { locked: true };
   if (G.gRow === 1) return SAVE.paints.includes(G.gPaint) ? null : { what: PAINT_NAMES[G.gPaint] + ' PAINT', cost: PRICES.paint, buy: () => { SAVE.paints.push(G.gPaint); setCar(G.gCar, G.gPaint); } };
   if (G.gRow === 2) return SAVE.decals.includes(G.gDecal) ? null : { what: DECALS[G.gDecal], cost: PRICES.decal[G.gDecal], buy: () => { SAVE.decals.push(G.gDecal); store('dd.decal.' + car.id, String(G.gDecal)); } };
-  const key = 'egb'[G.gRow - 3], u = SAVE.up[car.id] || { e: 0, g: 0, b: 0 }, lv = u[key];
-  if (lv >= 3) return { maxed: true };
-  return { what: ['ENGINE', 'GRIP', 'BOOST'][G.gRow - 3] + ' ' + (lv + 1), cost: PRICES.up[lv], buy: () => { u[key] = lv + 1; SAVE.up[car.id] = u; } };
+  return null;
 }
 function garageBuy() {
   const a = garageAction();
+  if (a && a.mods) { setCar(G.gCar, G.gPaint); openMods(); return; }
   if (a && a.code) { askText({ title: 'ENTER A CODE', label: 'TYPE A CODE TO UNLOCK A REWARD', max: 16 }, v => redeemCode(v)); return; }
   if (!a || a.maxed) { closeGarage(); beep(660, 0.06, 0.1); return; }
   if (a.locked) { note('BUY THE CAR FIRST'); beep(160, 0.15, 0.1); return; }
@@ -3295,8 +3403,8 @@ function garageBuy() {
 }
 function garageNav(n) {
   const car = CARS[G.gCar], owned = ownsCar(G.gCar);
-  if (n === 'up') G.gRow = (G.gRow + 6) % 7;
-  if (n === 'down') G.gRow = (G.gRow + 1) % 7;
+  if (n === 'up') G.gRow = (G.gRow + 4) % 5;
+  if (n === 'down') G.gRow = (G.gRow + 1) % 5;
   if (n === 'left' || n === 'right') {
     const d = n === 'left' ? -1 : 1;
     if (G.gRow === 0) { G.gCar = (G.gCar + d + CARS.length) % CARS.length; G.gPaint = readPaint(G.gCar); G.gDecal = readDecal(G.gCar); if (ownsCar(G.gCar)) setCar(G.gCar, G.gPaint); }
@@ -3322,12 +3430,13 @@ function drawGarage() {
   text(ctx, 'GARAGE', 184, 4, '#ffd23a', 2);
   drawCoins(W - 4, 6, SAVE.coins, 'right');
   const rows = [['CAR', car.name, owned ? null : PRICES.car[car.id]], ['PAINT', PAINT_NAMES[G.gPaint], SAVE.paints.includes(G.gPaint) ? null : PRICES.paint],
-    ['DECAL', DECALS[G.gDecal], SAVE.decals.includes(G.gDecal) ? null : PRICES.decal[G.gDecal]], ['ENGINE', u.e], ['GRIP', u.g], ['BOOST', u.b], ['CODES', 'ENTER A CODE']];
+    ['DECAL', DECALS[G.gDecal], SAVE.decals.includes(G.gDecal) ? null : PRICES.decal[G.gDecal]], ['MODS', 'MOD SHOP'], ['CODES', 'ENTER A CODE']];
   rows.forEach((r, i) => {
-    const y = 21 + i * 10, sel = G.gRow === i, dim = !owned && i > 0 && i < 6;
+    const y = 24 + i * 12, sel = G.gRow === i, dim = !owned && i > 0 && i < 4;
     if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(182, y - 2, 136, 10); }
     text(ctx, r[0], 186, y, dim ? '#4a4a66' : '#9aa0c0', 1);
-    if (i === 6) text(ctx, r[1], 216, y, sel ? '#ffd23a' : '#9ad8ff', 1);
+    if (i === 4) text(ctx, r[1], 216, y, sel ? '#ffd23a' : '#9ad8ff', 1);
+    else if (i === 3) { text(ctx, r[1], 216, y, dim ? '#4a4a66' : sel ? '#ffd23a' : '#ff8ad8', 1); const lv = Object.values(u).reduce((a, b) => a + (b | 0), 0); if (lv && !dim) text(ctx, lv + '/24', 316, y, '#7affa8', 1, 'right'); }
     else if (i < 3) {
       text(ctx, (sel ? '<' : '') + r[1] + (sel ? '>' : ''), 216, y, dim ? '#4a4a66' : '#ffffff', 1);
       if (r[2] != null && !dim) drawCoins(316, y, r[2], 'right', SAVE.coins >= r[2] ? '#ffd23a' : '#ff6a5a');
@@ -3338,7 +3447,7 @@ function drawGarage() {
     G.hits.push({ x: 182, y: y - 2, w: 136, h: 10, fn: () => { if (G.gRow === i) garageNav(i < 3 ? 'right' : 'ok'); else G.gRow = i; } });
   });
   // stats, with upgrades included (they only apply in Free Run)
-  const ec = effCar(car, true), skey = car.id + '|' + Math.round(ec.torque) + '|' + ec.grip.toFixed(3);
+  const ec = effCar(car, true), skey = modKey(car);
   const st = G.stats[skey] || (G.stats[skey] = carStats(ec));
   const bars = [['TOP', st.top / 370, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (ec.grip - 0.6) / 0.66, ''], ['OFF-RD', (1.8 - car.off) / 1.5, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']];
   bars.forEach(([lb, v, val], i) => {
@@ -3352,9 +3461,9 @@ function drawGarage() {
   for (const wd of words) { if ((line + ' ' + wd).trim().length > 32) { text(ctx, line.trim(), 186, ly, '#7affa8', 1); ly += 7; line = ''; } line += ' ' + wd; }
   text(ctx, line.trim(), 186, ly, '#7affa8', 1);
   const a = garageAction();
-  let hint = a && a.code ? (G.touch ? 'GAS' : 'ENTER') + ': TYPE A CODE' : !a ? (G.touch ? 'GAS: DONE' : 'ENTER: DONE') : a.locked ? 'BUY THE CAR FIRST' : a.maxed ? 'MAXED OUT' : SAVE.coins >= a.cost ? (G.touch ? 'GAS' : 'ENTER') + ': BUY FOR ' + a.cost : 'NEED ' + (a.cost - SAVE.coins) + ' MORE COINS';
-  text(ctx, hint, 250, 157, a && a.code ? '#9ad8ff' : a && !a.locked && !a.maxed ? (SAVE.coins >= a.cost ? '#ffd23a' : '#ff6a5a') : '#ffffff', 1, 'center');
-  text(ctx, G.gRow === 6 ? 'EACH CODE WORKS ONCE' : G.gRow >= 3 ? 'UPGRADES ONLY COUNT IN FREE RUN' : (G.touch ? 'BRAKE: NEXT ROW   MENU: BACK' : 'UP/DN ROW  <> CHANGE  ESC: BACK'), 250, 168, '#9aa0c0', 1, 'center');
+  let hint = a && a.mods ? (G.touch ? 'GAS' : 'ENTER') + ': OPEN THE MOD SHOP' : a && a.code ? (G.touch ? 'GAS' : 'ENTER') + ': TYPE A CODE' : !a ? (G.touch ? 'GAS: DONE' : 'ENTER: DONE') : a.locked ? 'BUY THE CAR FIRST' : a.maxed ? 'MAXED OUT' : SAVE.coins >= a.cost ? (G.touch ? 'GAS' : 'ENTER') + ': BUY FOR ' + a.cost : 'NEED ' + (a.cost - SAVE.coins) + ' MORE COINS';
+  text(ctx, hint, 250, 157, a && (a.code || a.mods) ? '#9ad8ff' : a && !a.locked && !a.maxed ? (SAVE.coins >= a.cost ? '#ffd23a' : '#ff6a5a') : '#ffffff', 1, 'center');
+  text(ctx, G.gRow === 4 ? 'EACH CODE WORKS ONCE' : G.gRow === 3 ? 'PARTS + TUNING. FREE RUN AND CAREER' : (G.touch ? 'BRAKE: NEXT ROW   MENU: BACK' : 'UP/DN ROW  <> CHANGE  ESC: BACK'), 250, 168, '#9aa0c0', 1, 'center');
 }
 
 
@@ -4197,6 +4306,7 @@ function frameDraw() {
   else if (st === 'profile') { drawProfile(); if (G.touch) drawMenuBox(); }
   else if (st === 'pack') { drawPack(); if (G.touch) drawMenuBox(); }
   else if (st === 'missions') { drawMissions(); if (G.touch) drawMenuBox(); }
+  else if (st === 'mods') { drawMods(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -4261,7 +4371,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { MIS_POOL, RANKS, TWISTS, PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { PARTS, TUNES, MIS_POOL, RANKS, TWISTS, PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>
