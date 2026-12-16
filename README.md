@@ -20,6 +20,7 @@ An 8-bit racer with the camera behind the car. Every day there is a new track, a
 | C | Copy your result after a race |
 | N | Change your racer name (on the leaderboard screen) |
 | H | Horn (rivals just ahead in your lane move over) |
+| V | Watch the replay (on the results screen) |
 | E / Left Shift, Q / Left Ctrl | Gear up / gear down, when Gears is set to Manual in Settings |
 
 **Controllers** (Xbox or PlayStation layout): stick or d-pad steers, RT or A is gas, LT or X brakes, Start pauses, RB/LB shift gears in manual, Y is the horn. In menus the d-pad or stick moves, A picks and B goes back. Inside the claude.ai frame the browser may not allow controllers; they work when the game is opened on its own.
@@ -196,6 +197,49 @@ Five original hypercars, each based on a type of real-world hypercar (researched
 
 The whole pack costs 7,000 coins (a 3,500 saving), and less if you already own some of it. **Test drives are free** from the SUPERCARS screen; they pay no race coins. An ad on the title screen shows the newest pack you don't own yet. More packs are planned: each is one more entry in `PACKS`, with its cars added to `CARS`.
 
+## Rally Pack
+
+Five original rugged machines (knobby tyres, high clearance, mud flaps, roof racks and spares). They get extra grip on dirt and barely slow down off the road, and they **shove traffic out of the way** instead of stopping dead when they hit it. The monster truck **drives right over cars and flattens them**.
+
+| Car | Type | Top speed | Character | Price |
+|---|---|---|---|---|
+| Gravel Ghost | rally hatch with a roof wing and livery | ~233 km/h | nimble, quick off the line, flies on gravel | 1,200 |
+| Serengeti 4x4 | safari wagon with roof rack, spare on the door, ladder and snorkel | ~243 km/h | heavy, shoves cars aside | 1,400 |
+| Dune Raider | desert rally raider with two spares in a mesh tail | ~261 km/h | fast on any ground | 1,800 |
+| Sandlash | trophy truck with an open tube cage and long-travel shocks | ~268 km/h | long legs, big jumps | 2,200 |
+| Ironhoof | monster truck on giant tyres, flames on the tailgate | ~233 km/h | flattens traffic, 4.5 tonnes | 3,000 |
+
+The whole pack is 6,500 coins. **CAR PACKS** on the title screen has a tab for each pack, with free test drives. Crushed cars pay coins, and there are badges for flattening 10 cars and shoving 25.
+
+**Savanna Rally** is a tenth place: a dirt road through dry grassland with acacia trees, termite mounds, giraffes and zebras under a snow-capped mountain. Road cars lose grip on the dirt; rally cars don't. It's in Free Run, the weekly challenge and online rooms.
+
+## Mod shop
+
+GARAGE > MOD SHOP, for any car you own. Mods count in Free Run and Career only, so the daily race, the weekly challenge and online rooms stay fair.
+
+**Parts** (3 levels each, 120 / 250 / 450 coins):
+
+| Part | What it does |
+|---|---|
+| Engine | +7% torque a level |
+| Tyres | +3.5% grip a level |
+| Nitro | boost pads push 25% harder a level |
+| Brakes | +10% stopping a level |
+| Suspension | less slowdown off the road, a little more grip |
+| Overdrive | a taller 6th gear (0.86 to 0.71): more top speed when the engine can pull it |
+| Lightweight | -4% weight a level |
+| Bull bar | shove traffic aside instead of stopping, +2% weight a level |
+
+**Tuning** (free, 7 steps each): suspension soft/stiff, brake bias front/rear (rear makes the tail slide when you brake into a turn, good for drifting), gearing for acceleration or top speed, downforce low/high (grip against drag), and steering slow/quick. The screen shows your car's top speed, 0-100, grip, brakes and weight against stock as you change things.
+
+## Replays
+
+Every race is recorded: your car, the rivals, and every car you crushed or shoved. On the results screen press V or tap REPLAY. Switch between the CHASE, TV (trackside, cuts as you pass) and HELI cameras with left/right, change speed from 0.25x to 4x with up/down, Enter pauses and Esc goes back.
+
+## Online tournaments
+
+In an online room the host can set MODE to **CUP OF 4 RACES**. The cup picks four different tracks; points are 10, 8, 6, 5, 4, 3, 2, 1 for each finish. Points show next to every name in the lobby and under the results, and everyone's screen keeps the same table. After the 4th race the cup winner is shown, and prizes are 150 / 90 / 60 / 30 coins by final place, plus 20 season points and the Cup Winner badge for the winner. Enter then starts a new cup.
+
 ## Manual gears, horn and mirror
 
 - **Manual gears:** Settings > Gears > Manual. E or Left Shift shifts up, Q or Left Ctrl shifts down (RB/LB on a controller, + and - buttons on phones). The engine bounces off the rev limiter if you don't shift, a SHIFT light flashes near the redline, and a downshift that would over-rev the engine is refused. Shifting at the redline is a little quicker than the automatic.
@@ -227,10 +271,10 @@ Brainstormed and not built yet, roughly from quickest to biggest:
 - **Photo mode:** pause, hide the HUD, move the camera, save a PNG.
 - **Drift leaderboard:** a shared board for the best drift score of the day.
 - **Arcade mode:** checkpoints add time to a countdown clock, classic arcade style.
-- **Replays:** watch your best run back from a chase or TV camera.
 - **Weekly leaderboard:** a shared board for the weekly challenge (needs a new storage rule).
 - **Shared season ladder:** season points on a board everyone can see (needs a new storage rule).
-- **More packs:** a Rally Pack (good off-road grip), a Classics Pack, and a secret car unlocked by the Legend achievement.
+- **More packs:** a Classics Pack, a Kei and Tuner Pack, and a secret car unlocked by the Legend achievement.
+- **Save replays:** keep your best run's replay per track, and share it.
 - **More places:** a rainy Tokyo-style expressway, a beach boardwalk and a frozen lake with ice-road physics.
 - **Car colours from photos:** pick a paint from any picture.
-- **Tournaments:** a 4-race cup in an online room with points per finish.
+
