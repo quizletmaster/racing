@@ -3421,7 +3421,7 @@ function drawFree() {
 function openGarage() { G.state = 'garage'; G.gRow = 0; G.gCar = G.carIdx; G.gPaint = readPaint(G.carIdx); G.gDecal = readDecal(G.carIdx); }
 function closeGarage() { toTitle(); }
 /* redeem codes: kept as hashes, so reading the page doesn't give them away; each works once per device */
-const REDEEM = [{ h: 488852939, coins: 10000 }];
+const REDEEM = [{ h: 488852939, coins: 10000 }, { h: 4135134389, pack: 'rally', cars: 3 }];
 const usedCodes = () => { try { return JSON.parse(load('dd.codes') || '[]'); } catch (e) { return []; } };
 function redeemCode(v) {
   const h = hashStr('DDCODE|' + String(v).toUpperCase()), c = REDEEM.find(x => x.h === h);
@@ -3429,8 +3429,14 @@ function redeemCode(v) {
   const used = usedCodes();
   if (used.includes(h)) { note('CODE ALREADY USED'); beep(160, 0.15, 0.1); return false; }
   used.push(h); store('dd.codes', JSON.stringify(used));
-  SAVE.coins += c.coins; saveGame(); achCheck();
-  G.achQ.push([c.coins.toLocaleString('en-US') + ' COINS', c.coins, 'CODE']);
+  if (c.coins) { SAVE.coins += c.coins; G.achQ.push([c.coins.toLocaleString('en-US') + ' COINS', c.coins, 'CODE']); }
+  if (c.cars) {                                        // random cars from a pack you don't own yet; any you can't get turn into coins
+    const pk = PACKS.find(p => p.id === c.pack), left = packLeft(pk).sort(() => Math.random() - 0.5), got = left.slice(0, c.cars);
+    for (const i of got) { const car = CARS[i]; SAVE.cars.push(car.id); if (!SAVE.paints.includes(car.paint)) SAVE.paints.push(car.paint); G.achQ.push([car.name + ' UNLOCKED', 0, 'CODE']); }
+    const short = c.cars - got.length; if (short > 0) { SAVE.coins += short * 1500; G.achQ.push([(short * 1500) + ' COINS INSTEAD', short * 1500, 'CODE']); }
+    if (got.length) { G.gCar = got[0]; G.gPaint = CARS[got[0]].paint; G.gDecal = 0; setCar(got[0], CARS[got[0]].paint); }
+  }
+  saveGame(); achCheck();
   return true;
 }
 function garageAction() {
@@ -3997,7 +4003,8 @@ function drawAchToast(dt) {
   ctx.fillStyle = '#1a0c24'; ctx.fillRect(W / 2 - w / 2, y, w, 20);
   medalIcon(W / 2 - w / 2 + 6, y + 5, 3);
   text(ctx, msg, W / 2 + 6, y + 3, '#ffd23a', 1, 'center');
-  const cw = textW('+' + coins, 1) + 7; coinIcon(Math.round(W / 2 + 6 - cw / 2), y + 12); text(ctx, '+' + coins, Math.round(W / 2 + 13 - cw / 2), y + 12, '#ffffff', 1);
+  if (coins > 0) { const cw = textW('+' + coins, 1) + 7; coinIcon(Math.round(W / 2 + 6 - cw / 2), y + 12); text(ctx, '+' + coins, Math.round(W / 2 + 13 - cw / 2), y + 12, '#ffffff', 1); }
+  else text(ctx, label === 'CODE' ? 'IT IS IN YOUR GARAGE' : '', W / 2 + 6, y + 12, '#9ad8ff', 1, 'center');
 }
 function medalIcon(x, y, tier) { ctx.fillStyle = '#c0381e'; ctx.fillRect(x + 1, y, 2, 3); ctx.fillRect(x + 4, y, 2, 3); ctx.fillStyle = MEDAL_COL[tier]; ctx.fillRect(x, y + 3, 7, 6); ctx.fillRect(x + 1, y + 2, 5, 8); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 2, y + 4, 1, 2); }
 function openProfile() { G.state = 'profile'; G.pSel = G.pSel || 0; achCheck(); }
