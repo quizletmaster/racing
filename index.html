@@ -994,7 +994,7 @@ const THEMES = [
     sky: ['#2a6ad8', '#4a8ae8', '#7ab4f0', '#bcdcf8'], fog: '#cfe4f4',
     road: { roadL: '#8a8a94', roadD: '#82828c', rumL: '#ffffff', rumD: '#e83a3a', lane: '#ffd23a', grassL: '#4ab84e', grassD: '#42ac46' },
     layout: { straight: 1, ramp: 5, sweep: 2, sbend: 1, hill: 1 }, curve: [2, 4], hill: 1400,
-    scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4], ['stand2', 3, 3.4]], density: 0.28, park: true },
+    scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4, 2.8], ['stand2', 3, 3.4, 2.8]], density: 0.28, park: true },
   { id: 'savanna', traffic: 7, name: 'SAVANNA RALLY', blurb: 'DIRT ROADS. RALLY CARS RULE HERE',
     grip: 0.82, offGrip: 0.86, offRR: 9, weather: null, laps: 2, lapSegs: 900, dirt: true,
     sky: ['#2e6cc0', '#5a94d4', '#9cc0dc', '#f2dcae'], fog: '#e6d4a8',
@@ -1067,9 +1067,8 @@ function buildTrack(key, themeIdx, trafficLv, opts) {
       const y0 = lastY, H = rnd(300, 520) * (th.park ? 1.2 : 1), up = 9 + (rng() * 3 | 0);
       road(0, 18, 0, 0, y0);
       const sgn0 = segs.length; for (let k = 0; k < 4; k++) segs[sgn0 - 17 + k * 4].sprites.push({ spr: k % 2 ? 'jumpsign_m' : 'jumpsign', offset: k % 2 ? 1.4 : -1.4, scale: 1.2, collide: true });
-      for (let k = 1; k <= up; k++) { add(0, y0 + H * k / up); segs[segs.length - 1].ramp = true; }
-      add(0, y0 + H * 0.35); add(0, y0); segs[segs.length - 1].gap = true; segs[segs.length - 2].gap = true;
-      road(0, 36, 0, 0, y0);
+      for (let k = 1; k <= up; k++) { add(0, y0); const e = k / up, e0 = (k - 1) / up; segs[segs.length - 1].ramp = { a: H * (e0 * 0.55 + e0 * e0 * 0.45), b: H * (e * 0.55 + e * e * 0.45), k, lip: k === up }; }   // the kick steepens at the lip
+      road(0, 38, 0, 0, y0);
     }
     else if (kind === 'hillCurve') { const c = sgn() * curveMag(rng() < 0.4); if (Math.abs(c) > 4.2) warn.push([segs.length, c]); road(25, rnd(20, 45) | 0, 25, c, newHeight()); }
   }
@@ -1127,7 +1126,7 @@ function buildTrack(key, themeIdx, trafficLv, opts) {
       for (const side of [-1, 1]) {
         if (rng() > dens) continue;
         const s = pick();
-        segs[i].sprites.push({ spr: s[0], offset: side * rnd(1.45, 3.4), scale: s[2] * rnd(0.85, 1.15), collide: true });
+        segs[i].sprites.push({ spr: s[0], offset: side * rnd(s[3] || 1.45, Math.max(3.4, (s[3] || 0) + 1)), scale: s[2] * rnd(0.85, 1.15), collide: true });
       }
     }
   }
@@ -1346,11 +1345,6 @@ function drawRoadRows(seg, p1, p2, fogLv, maxY, th) {
     ctx.fillStyle = rum;
     const lx = Math.round(x - w - r), rx = Math.round(x + w);
     ctx.fillRect(lx, y, Math.round(x - w) - lx, 1); ctx.fillRect(rx, y, Math.round(x + w + r) - rx, 1);
-    if (seg.ramp) {
-      const st = Math.max(2, w / 5);
-      for (let k = 0, xx = x - w; xx < x + w; xx += st, k++) { ctx.fillStyle = k % 2 ? '#1a1a20' : '#ffd23a'; ctx.fillRect(Math.round(xx), y, Math.ceil(st), 1); }
-      continue;
-    }
     if (seg.start) {
       const bl = Math.max(2, w / 6), row = Math.floor((p1.screen.y - y) / Math.max(1, dy / 2));
       for (let k = 0, xx = x - w; xx < x + w; xx += bl, k++) { ctx.fillStyle = (k + row) % 2 ? '#f4f4f4' : '#1a1a20'; ctx.fillRect(Math.round(xx), y, Math.ceil(bl), 1); }
@@ -1397,7 +1391,7 @@ function render() {
   ctx.fillStyle = art.fog[4].grassD; ctx.fillRect(0, HORIZON + 4 + vshift, W, H);
   // road, near to far
   let maxY = H, x = 0, dx = -(base.curve * basePct);
-  const camX = p.x * ROAD_W, camY = playerY + CAM_H + (p.air || 0) * UNITS_PER_M * 0.55;
+  const camX = p.x * ROAD_W, camY = playerY + CAM_H + (G.hidePlayer ? 0 : (p.lift || 0) * UNITS_PER_M) + (p.air || 0) * UNITS_PER_M * 0.55;
   for (let n = 0; n < DRAW_DIST; n++) {
     const seg = tr.segs[(base.index + n) % N], looped = seg.index < base.index;
     const loopZ = looped ? tr.length : 0;
@@ -1425,6 +1419,7 @@ function render() {
   for (let n = DRAW_DIST - 1; n > 0; n--) {
     const seg = tr.segs[(base.index + n) % N];
     if (seg.p1.camera.z <= CAM_DEPTH) continue;
+    if (seg.ramp) drawRamp(seg, n, th);
     const bk = buckets.get(seg.index);
     if (bk) { bk.sort((a, b) => b.f - a.f); for (const c of bk) drawWorldCar(seg, c); }
     for (const s of seg.sprites) {
@@ -1488,9 +1483,45 @@ function updateWeather(dt) {
   if (G.ltT <= 0) { G.flash = 0.32; G.ltT = 7 + Math.random() * 10; sfxThunder(); }
 }
 function drawRain() { ctx.fillStyle = 'rgba(196,206,236,0.6)'; for (const d of DROPS) for (let k = 0; k < d.l; k++) ctx.fillRect(Math.round(d.x + k * 0.4), Math.round(d.y - k), 1, 1); }
+/* a filled four-sided shape, one pixel row at a time so the edges stay crisp; rows at or below clip are hidden by nearer hills */
+function quad(pts, col, clip) {
+  let y0 = Infinity, y1 = -Infinity; for (const q of pts) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  y0 = Math.max(0, Math.ceil(y0)); y1 = Math.min(clip, H, Math.ceil(y1));
+  ctx.fillStyle = col;
+  for (let y = y0; y < y1; y++) {
+    let xl = Infinity, xr = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % 4];
+      if ((ay <= y + 0.5 && by > y + 0.5) || (by <= y + 0.5 && ay > y + 0.5)) { const x = ax + (y + 0.5 - ay) / (by - ay) * (bx - ax); xl = Math.min(xl, x); xr = Math.max(xr, x); }
+    }
+    if (xr > xl) ctx.fillRect(Math.round(xl), y, Math.max(1, Math.round(xr) - Math.round(xl)), 1);
+  }
+}
+function drawRamp(seg, n, th) {
+  const a = seg.p1.screen, b = seg.p2.screen, r = seg.ramp;
+  if (seg.p1.camera.z <= CAM_DEPTH * 1.05) return;
+  const fogK = clamp((n / DRAW_DIST - 0.42) / 0.58, 0, 1) * 0.85, F = c => fogK ? mix(c, th.fog, fogK) : c;
+  const up = (pt, h) => pt.y - pt.scale * h * H / 2;
+  const nx = k => a.x + a.w * k, fx = k => b.x + b.w * k, ny = up(a, r.a), fy = up(b, r.b);
+  const clip = seg.clip;
+  // side walls (you only see the one facing the camera)
+  quad([[nx(-RAMP_W), a.y], [nx(-RAMP_W), ny], [fx(-RAMP_W), fy], [fx(-RAMP_W), b.y]], F('#4a4038'), clip);
+  quad([[nx(RAMP_W), a.y], [nx(RAMP_W), ny], [fx(RAMP_W), fy], [fx(RAMP_W), b.y]], F('#3a322c'), clip);
+  // the deck: concrete, with yellow and black edge stripes and a run of yellow arrows up the middle
+  quad([[nx(-RAMP_W), ny], [nx(RAMP_W), ny], [fx(RAMP_W), fy], [fx(-RAMP_W), fy]], F(r.k % 2 ? '#bcb4a6' : '#c8c0b2'), clip);
+  const ew = 0.13, ec = F(r.k % 2 ? '#1a1a20' : '#ffd23a');
+  quad([[nx(-RAMP_W), ny], [nx(-RAMP_W + ew), ny], [fx(-RAMP_W + ew), fy], [fx(-RAMP_W), fy]], ec, clip);
+  quad([[nx(RAMP_W - ew), ny], [nx(RAMP_W), ny], [fx(RAMP_W), fy], [fx(RAMP_W - ew), fy]], ec, clip);
+  if (r.k % 3 === 1 && !r.lip) {
+    const mid = (u, v) => [lerp(nx(u), fx(u), v), lerp(ny, fy, v)];
+    quad([mid(-0.22, 0.15), mid(0, 0.85), mid(0, 0.55), mid(-0.22, -0.15)].map(q => q), F('#ffd23a'), clip);
+    quad([mid(0, 0.55), mid(0, 0.85), mid(0.22, 0.15), mid(0.22, -0.15)], F('#ffd23a'), clip);
+  }
+  if (r.lip) { quad([[fx(-RAMP_W), fy - 1], [fx(RAMP_W), fy - 1], [fx(RAMP_W), fy + 1], [fx(-RAMP_W), fy + 1]], F('#e83a3a'), clip); }
+}
 function drawWorldCar(seg, c) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
-  const sc = lerp(p1.scale, p2.scale, c.f), sx0 = lerp(p1.x, p2.x, c.f), sy = lerp(p1.y, p2.y, c.f);
+  const sc = lerp(p1.scale, p2.scale, c.f), sx0 = lerp(p1.x, p2.x, c.f), sy = lerp(p1.y, p2.y, c.f) - (seg.ramp ? sc * rampAt(seg, c.f, c.x) * H / 2 : 0);
   const sp = carSprite(c.car, c.paint, c.turn || 0, !!c.brake, c.dc || 0, 0, c.dmg || 0);
   const k = SPR_UNIT * sc * W / 2, dw = sp.w * k;
   if (dw < 2) return;
@@ -1713,7 +1744,7 @@ function drawTouchCluster() {
    grip*g, so a car that runs out of grip slides wide. */
 const player = { pos: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, carScreen: null };
 function resetPlayer() {
-  Object.assign(player, { h: undefined, vz: 0, air: 0, airT: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
+  Object.assign(player, { h: undefined, vz: 0, air: 0, airT: 0, lift: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
   player.pos = ((4 * SEG_L - SEG_L * 0.6 - PLAYER_Z) % G.track.length + G.track.length) % G.track.length;
 }
 const gearR = (car, g) => g === 6 && car.g6 ? car.g6 : GEARS[g];          // the gearbox part lowers 6th (overdrive)
@@ -1750,6 +1781,8 @@ function gearbox(car, p, dt, thr) {
   const target = Math.max(IDLE, rpmAt(p.gear), IDLE + thr * 2200 * (p.v < 3 ? 1 : 0.3));
   p.rpm = damp(p.rpm, Math.min(REDLINE, target), 11, dt);
 }
+const RAMP_W = 0.78;                                      // ramps cover the middle of the road; the edges stay flat
+function rampAt(seg, t, x) { const r = seg.ramp; return r && Math.abs(x) < RAMP_W ? lerp(r.a, r.b, t) : 0; }
 /* jumps: the car keeps its own height; when the road drops away faster than gravity can pull, it flies */
 function airStep(p, rh, slope, dt, th) {
   const gv = 9.81 * (th.space ? 0.45 : 1);
@@ -1816,7 +1849,7 @@ function driveStep(dt, inp) {
   const drag = 0.408 * car.drag * p.v * p.v;
   const rr = 0.014 * m * g * (p.off ? th.offRR * car.off : 1);
   const eb = thr === 0 ? m * g * 0.045 * clamp(p.v / 8, 0, 1) : 0;
-  const slope = (seg.p2.world.y - seg.p1.world.y) / SEG_L;
+  const onRamp = seg.ramp && Math.abs(p.x) < RAMP_W, slope = (seg.p2.world.y - seg.p1.world.y + (onRamp ? seg.ramp.b - seg.ramp.a : 0)) / SEG_L;
   const grade = flying ? 0 : m * g * Math.sin(Math.atan(slope)) * 0.6;
   // lateral
   const kappa = seg.curve * CURVE_K;
@@ -1842,10 +1875,17 @@ function driveStep(dt, inp) {
   p.x += p.vy / ROAD_HALF_M * dt;
   if (Math.abs(p.x) > 3) { p.x = Math.sign(p.x) * 3; p.vy = 0; }
   const ds = p.v * UNITS_PER_M * dt;
-  const roadH = z => { const sg = tr.segs[Math.floor(z / SEG_L) % tr.N], t = (z % SEG_L) / SEG_L; return lerp(sg.p1.world.y, sg.p2.world.y, t) / UNITS_PER_M; };
-  if (p.h === undefined || p.resetH) { p.h = roadH(zc); p.vz = 0; p.air = 0; p.resetH = false; }
+  const roadH = (z, x) => { const sg = tr.segs[Math.floor(z / SEG_L) % tr.N], t = (z % SEG_L) / SEG_L; return (lerp(sg.p1.world.y, sg.p2.world.y, t) + rampAt(sg, t, x)) / UNITS_PER_M; };
+  if (p.h === undefined || p.resetH) { p.h = roadH(zc, p.x); p.vz = 0; p.air = 0; p.resetH = false; }
+  const xBefore = p.x;
   p.pos = (p.pos + ds) % tr.length; p.travel += ds;
-  airStep(p, roadH((p.pos + PLAYER_Z) % tr.length), slope, dt, th);
+  let surf = roadH((p.pos + PLAYER_Z) % tr.length, p.x);
+  if (p.air <= 0.05 && surf - p.h > 0.35) {               // drove into the side of a ramp: bounce off it
+    p.x = Math.sign(xBefore || 1) * (RAMP_W + 0.04); p.vy = -p.vy * 0.4; p.v *= 0.9; if (!SIM) { p.shake = 0.35; beep(90, 0.1, 0.12); }
+    surf = roadH((p.pos + PLAYER_Z) % tr.length, p.x);
+  }
+  p.lift = Math.max(0, surf - roadH((p.pos + PLAYER_Z) % tr.length, 9));
+  airStep(p, surf, slope, dt, th);
   G.bgX += seg.curve * p.v * dt * 0.9;
   // collisions with roadside things on this and the next segment
   const carHalf = 32 * SPR_UNIT / ROAD_W;
