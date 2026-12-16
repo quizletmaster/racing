@@ -855,7 +855,16 @@ const THEMES = [
     layout: { straight: 1, ramp: 5, sweep: 2, sbend: 1, hill: 1 }, curve: [2, 4], hill: 1400,
     scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4], ['stand2', 3, 3.4]], density: 0.28, park: true }
 ];
-const DAILY_N = 8;          // the daily rotation: the first 8 places (the Jump Park is for Free Run, Career and the weekly)
+const DAILY_N = 8;
+const TWISTS = [
+  { id: 'mirror', name: 'MIRROR TRACK', blurb: 'EVERY BEND GOES THE OTHER WAY' },
+  { id: 'rush', name: 'RUSH HOUR', blurb: 'HEAVY TRAFFIC ALL THE WAY ROUND' },
+  { id: 'boost', name: 'BOOST BONANZA', blurb: '12 BOOST PADS A LAP' },
+  { id: 'night', name: 'NIGHT RACE', blurb: 'LIGHTS ON. EYES OPEN' },
+  { id: 'van', name: 'VAN DAY', blurb: 'EVERYONE DRIVES THE HAULER' },
+  { id: 'super', name: 'SUPERCAR DAY', blurb: 'EVERYONE GETS THE SOVEREIGN 16' }
+];
+const twistOf = id => TWISTS.find(t => t.id === id);          // the daily rotation: the first 8 places (the Jump Park is for Free Run, Career and the weekly)
 const NT = THEMES.length;
 const LAUNCH_DAY = Date.UTC(2026, 11, 13) / 864e5;
 const TRAFFIC_MUL = [0, 0.5, 1, 1.8], TRAFFIC_NAMES = ['OFF', 'LIGHT', 'NORMAL', 'HEAVY'];
@@ -871,7 +880,8 @@ const SEG_L = 200, ROAD_W = 900, LANES = 3, RUMBLE_LEN = 3, DRAW_DIST = 210, SPR
 const CAM_H = 1000, CAM_DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180), PLAYER_Z = CAM_H * CAM_DEPTH;
 const UNITS_PER_M = 100, ROAD_HALF_M = 7, CURVE_K = 0.0006;
 
-function buildTrack(key, themeIdx, trafficLv) {
+function buildTrack(key, themeIdx, trafficLv, opts) {
+  opts = opts || {};
   const th = THEMES[themeIdx], rng = mulberry32(hashStr(key + '|' + th.id));
   const segs = [];
   let lastY = 0;
@@ -928,10 +938,11 @@ function buildTrack(key, themeIdx, trafficLv) {
   segs[cpSeg].cp = true;
   // four boost pads a lap, on gentle stretches, spread out
   const brng = mulberry32(hashStr(key + '|boost|' + th.id));
-  for (let b = 0; b < 4; b++) {
-    const from = Math.floor(60 + b * (N - 100) / 4);
+  const nb = opts.boost || 4;
+  for (let b = 0; b < nb; b++) {
+    const from = Math.floor(60 + b * (N - 100) / nb);
     for (let tries = 0; tries < 200; tries++) {
-      const i = from + Math.floor(brng() * (N - 100) / 4);
+      const i = from + Math.floor(brng() * (N - 100) / nb);
       let ok = true;
       for (let k = -4; k < 14 && ok; k++) { const sg = segs[(i + k) % N]; if (Math.abs(sg.curve) > 2.5 || sg.warn || sg.cp || sg.start) ok = false; }
       if (ok) { const lane = [-0.667, 0, 0.667][brng() * 3 | 0]; for (let k = 0; k < 8; k++) segs[(i + k) % N].boost = lane; break; }
@@ -973,6 +984,12 @@ function buildTrack(key, themeIdx, trafficLv) {
       }
     }
   }
+  if (opts.mirror) for (const sg of segs) {         // mirrored: every bend and every roadside thing swaps sides
+    sg.curve = -sg.curve;
+    if (sg.boost !== undefined) sg.boost = -sg.boost;
+    for (const sp of sg.sprites) { sp.offset = -sp.offset; sp.spr = sp.spr.endsWith('_m') ? sp.spr.slice(0, -2) : SPR[sp.spr + '_m'] ? sp.spr + '_m' : sp.spr; }
+  }
+  if (opts.mirror) for (const c of traffic) c.lane = -c.lane;
   return { key, theme: themeIdx, segs, N, length: N * SEG_L, cpZ: cpSeg * SEG_L, traffic };
 }
 
@@ -1648,7 +1665,7 @@ function driveStep(dt, inp) {
   if (flying) p.slide = damp(p.slide, 0, 8, dt);
   const scrub = p.slide * m * 2.2;
   // boost pads
-  if (seg.boost !== undefined && Math.abs(p.x - seg.boost) < 0.28 && (p.boost || 0) < 1.2) { if (!(p.boost > 0)) sfxBoost(); p.boost = 1.6 * (car.boostK || 1); }
+  if (seg.boost !== undefined && Math.abs(p.x - seg.boost) < 0.28 && (p.boost || 0) < 1.2) { if (!(p.boost > 0)) { sfxBoost(); if (!SIM && G.state === 'race') G.boostN = (G.boostN | 0) + 1; } p.boost = 1.6 * (car.boostK || 1); }
   let Fboost = 0;
   if (p.boost > 0) { p.boost -= dt; Fboost = m * 5 * clamp(p.boost / 0.5, 0, 1); }
   // integrate
@@ -1959,7 +1976,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, mSel: 0, seasonPts: 0, boostN: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -1967,7 +1984,10 @@ function today() {
   const day = Date.UTC(y, m, dd) / 864e5, n = day - LAUNCH_DAY;
   const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
   const r = mulberry32(hashStr('CAR-' + ymd))();                 // the daily twist: half the days, everyone drives the same car
-  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car: r < 0.5 ? -1 : Math.floor(r * 1000) % BASE_CARS };
+  let car = r < 0.5 ? -1 : Math.floor(r * 1000) % BASE_CARS, twist = null;
+  if (n >= 3) { const r2 = mulberry32(hashStr('TWIST|' + ymd))(); if (r2 < 0.45) twist = TWISTS[Math.floor(r2 / 0.45 * TWISTS.length) % TWISTS.length].id; }   // from the 4th day on, some days get a twist
+  if (twist === 'van') car = 5; if (twist === 'super') car = CARS.findIndex(c => c.id === 'sovereign');
+  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car, twist };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
 function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : G.mode === 'weekly' ? 'WEEK-' + weekly().id : 'FREE-' + G.freeCode; }
@@ -1978,14 +1998,14 @@ function raceCfg() {
   if (G.mode === 'career') { const e = CAREER[G.careerIdx]; return { theme: e.theme, laps: e.laps, traffic: e.traffic, weather: e.weather }; }
   if (G.mode === 'free') return { theme: G.freeTheme, laps: G.freeLaps, traffic: G.freeTraffic, weather: G.freeWeather };
   if (G.mode === 'weekly') { const w = weekly(); return { theme: w.theme, laps: w.laps, traffic: w.traffic, weather: w.weather }; }
-  const th = today().theme;
-  return { theme: th, laps: THEMES[th].laps, traffic: 2, weather: 0 };
+  const t = today(), th = t.theme, tw = t.twist || '';
+  return { theme: th, laps: THEMES[th].laps, traffic: tw === 'rush' ? 3 : 2, weather: tw === 'night' ? 1 : 0, mirror: tw === 'mirror', boost: tw === 'boost' ? 12 : 4 };
 }
 function cfgSuffix() { const c = raceCfg(); return c.traffic === 2 && c.weather === 0 && c.laps === THEMES[c.theme].laps ? '' : '.t' + c.traffic + 'w' + c.weather + 'l' + c.laps; }
 function loadTrack() {
   const cfg = raceCfg();
   G.theme = cfg.theme; G.laps = cfg.laps; G.weather = cfg.weather; G.trafficLv = cfg.traffic;
-  G.track = buildTrack(trackKey(), G.theme, cfg.traffic);
+  G.track = buildTrack(trackKey(), G.theme, cfg.traffic, { mirror: cfg.mirror, boost: cfg.boost });
   G.trackDay = G.mode === 'daily' ? today().ymd : null;
   resetPlayer();
 }
@@ -2017,7 +2037,7 @@ function startRace() {
   G.medal = 0; G.medalUp = 0; G.earned = 0; G.earnItems = [];
   G.tipsOn = !G.online && OPT.tips && !load('dd.tut'); G.tipDone = {}; G.tip = ''; G.tipT = 0; G.tipGap = 0;
   G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
-  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.drift = 0; G.driftCur = 0; G.driftT = 0; G.driftHold = 0; G.driftFlash = 0; G.airTotal = 0; G.airBest = 0; G.airFlash = 0; G.weekWin = false; G.weekFirstWin = false;
+  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.boostN = 0; G.drift = 0; G.driftCur = 0; G.driftT = 0; G.driftHold = 0; G.driftFlash = 0; G.airTotal = 0; G.airBest = 0; G.airFlash = 0; G.weekWin = false; G.weekFirstWin = false;
   for (const c of G.track.traffic) c.pd = undefined;
   parts.length = 0;
   beep(440, 0.12, 0.15);
@@ -2058,6 +2078,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'missions') {
+    for (const n of nav) { if (G.state !== 'missions') break; missionsNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'pack') {
     for (const n of nav) { if (G.state !== 'pack') break; packNav(n); }
@@ -2333,7 +2356,7 @@ async function netJoin(code, name) {
     NET.unsub = r.onPeers(ch => { NET.peers = ch.peers; }, () => { G.toast = 'CONNECTION LOST'; });
     // a late joiner never outranks the people already here as host
     NET.j = Date.now() + 1e10;
-    netPresence({ n: name, c: G.carIdx, p: G.paint, j: NET.j, st: 'lobby', rid: null, d: 0, ft: null, cfg: null, set: null });
+    netPresence({ n: name, c: G.carIdx, p: G.paint, j: NET.j, st: 'lobby', rid: null, d: 0, ft: null, cfg: null, set: null, rk: rankOf(season().pts) });
     setTimeout(() => {
       let mx = 0;
       for (const q of NET.peers) if (!(q.isMe && q.sameTab)) mx = Math.max(mx, num(q.presence.j, 0, 1e14, 0));
@@ -2492,6 +2515,7 @@ function drawLobby() {
   list.slice(0, 9).forEach((q, i) => {
     const pr = q.presence, y = 44 + i * 11, me = netMe(q);
     const st = pr.st === 'race' ? 'RACING' : pr.st === 'done' ? 'DONE' : '';
+    rankBadge(3, y - 1, num(pr.rk, 0, 4, 0) | 0, true);
     text(ctx, (cleanName(pr.n) || 'RACER') + (me ? ' (YOU)' : ''), 12, y, me ? '#7affa8' : '#ffffff', 1);
     text(ctx, q === h ? 'HOST' : st, 150, y, q === h ? '#ffd23a' : '#9aa0c0', 1, 'right');
     text(ctx, CARS[num(pr.c, 0, CARS.length - 1, 0) | 0].name, 104, y, '#c8c8e8', 1, 'right');
@@ -2823,7 +2847,9 @@ function loadSave() {
     decals: Array.isArray(s.decals) ? s.decals.filter(v => Number.isInteger(v) && v >= 0 && v < DECALS.length) : [0],
     up: {}, paid: (s.paid && typeof s.paid === 'object') ? s.paid : {}, medals: (s.medals && typeof s.medals === 'object') ? s.medals : {},
     career: (s.career && typeof s.career === 'object') ? s.career : {},
-    ach: (s.ach && typeof s.ach === 'object') ? s.ach : {}, st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
+    ach: (s.ach && typeof s.ach === 'object') ? s.ach : {},
+    mis: (s.mis && typeof s.mis === 'object' && Array.isArray(s.mis.list)) ? s.mis : null,
+    season: (s.season && typeof s.season === 'object') ? s.season : null, seasonPast: Array.isArray(s.seasonPast) ? s.seasonPast.slice(-12) : [], st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
   };
   for (const id of ids) { const u = s.up && s.up[id]; if (u) out.up[id] = { e: clamp(u.e | 0, 0, 3), g: clamp(u.g | 0, 0, 3), b: clamp(u.b | 0, 0, 3) }; }
   for (const req of ['pip', 'aster']) if (!out.cars.includes(req)) out.cars.push(req);
@@ -2857,6 +2883,7 @@ function awardCoins() {
     const rows = netStandings(), pos = rows.findIndex(r => r.me) + 1;
     add('FINISH', 10);
     if (rows.length > 1) add(ordinal(pos).toUpperCase() + ' PLACE', [0, 40, 25, 15][pos] || 5);
+    G.seasonPts = seasonRace(pos, rows.length);
   } else {
     add('FINISH', 10 + 5 * G.laps);
     if (G.mode === 'daily') {
@@ -3563,6 +3590,8 @@ const ACH = [
   ['collector', 'COLLECTOR', 'OWN 4 CARS', 100, () => SAVE.cars.length >= 4],
   ['drift', 'SIDEWAYS', 'SCORE 3000 DRIFT POINTS IN ONE RACE', 80, st => st.drift >= 3000],
   ['air', 'FREQUENT FLYER', 'STAY IN THE AIR FOR 2 SECONDS', 60, st => st.air >= 2],
+  ['diamond', 'DIAMOND', 'REACH DIAMOND RANK IN AN ONLINE SEASON', 300, st => st.diamond >= 1],
+  ['missions', 'ON A MISSION', 'FINISH ALL 3 DAILY MISSIONS', 60, () => SAVE.mis && SAVE.mis.all],
   ['rich', 'BIG EARNER', 'EARN 2000 COINS IN TOTAL', 100, st => st.earned >= 2000]
 ];
 function recordRace() {
@@ -3577,7 +3606,7 @@ function recordRace() {
   if (G.weather === 2) st.storm++;
   st.drift = Math.max(st.drift, Math.round(G.drift)); st.air = Math.max(st.air, Math.round(G.airBest * 10) / 10);
   if (G.weather === 1 || THEMES[G.theme].id === 'city') st.night++;
-  saveGame(); achCheck();
+  saveGame(); misCheck(); achCheck();
 }
 function achCheck() {
   if (SIM) return;
@@ -3595,10 +3624,10 @@ function achCheck() {
 }
 function drawAchToast(dt) {
   if (!G.achQ.length) return;
-  const [name, coins] = G.achQ[0];
+  const [name, coins, label] = G.achQ[0];
   if (G.achT === 0) { beep(880, 0.08, 0.1); setTimeout(() => beep(1320, 0.14, 0.1), 90); }
   const a = Math.min(1, G.achT * 4, (3 - G.achT) * 4), y = Math.round(-26 + 30 * a);
-  const msg = 'ACHIEVEMENT: ' + name, w = Math.max(textW(msg, 1), 60) + 40;
+  const msg = (label || 'ACHIEVEMENT') + ': ' + name, w = Math.max(textW(msg, 1), 60) + 40;
   ctx.fillStyle = '#ffd23a'; ctx.fillRect(W / 2 - w / 2 - 1, y - 1, w + 2, 22);
   ctx.fillStyle = '#1a0c24'; ctx.fillRect(W / 2 - w / 2, y, w, 20);
   medalIcon(W / 2 - w / 2 + 6, y + 5, 3);
@@ -3628,16 +3657,17 @@ function drawProfile() {
   const rows = Math.ceil(ACH.length / 2);
   text(ctx, 'ACHIEVEMENTS ' + done + '/' + ACH.length, 218, 20, '#9ad8ff', 1, 'center');
   ACH.forEach(([id, name], i) => {
-    const c = i >= rows ? 1 : 0, r = i % rows, x = 121 + c * 98, y = 29 + r * 11, sel = G.pSel === i, got = SAVE.ach[id];
+    const c = i >= rows ? 1 : 0, r = i % rows, x = 121 + c * 98, y = 28 + r * 10, sel = G.pSel === i, got = SAVE.ach[id];
     if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.25)'; ctx.fillRect(x - 1, y - 2, 97, 10); }
     if (got) medalIcon(x + 1, y - 2, 3); else { ctx.fillStyle = '#3a3458'; ctx.fillRect(x + 1, y, 7, 6); }
     text(ctx, name, x + 11, y, got ? '#ffffff' : '#6a6a88', 1, 'left', null);
     G.hits.push({ x: x - 1, y: y - 2, w: 97, h: 10, fn: () => { G.pSel = i; } });
   });
   const a = ACH[G.pSel];
-  text(ctx, a[2], W / 2 + 58, 153, SAVE.ach[a[0]] ? '#7affa8' : '#c8c8e8', 1, 'center');
-  const cw = textW(String(a[3]), 1) + 7; coinIcon(Math.round(W / 2 + 58 - cw / 2), 163); text(ctx, String(a[3]), Math.round(W / 2 + 65 - cw / 2), 163, '#ffd23a', 1);
-  text(ctx, G.touch ? 'MENU: BACK' : 'ESC: BACK', 60, 167, '#6a6a88', 1, 'center');
+  text(ctx, a[2], W / 2 + 58, 157, SAVE.ach[a[0]] ? '#7affa8' : '#c8c8e8', 1, 'center');
+  const cw = textW(String(a[3]), 1) + 7; coinIcon(Math.round(W / 2 + 58 - cw / 2), 167); text(ctx, String(a[3]), Math.round(W / 2 + 65 - cw / 2), 167, '#ffd23a', 1);
+  const S = season(), rk = rankOf(S.pts), nx = RANKS[rk + 1];
+  rankBadge(6, 165, rk, true); text(ctx, 'SEASON ' + S.id + ': ' + RANKS[rk][0] + ' ' + S.pts + (nx ? '/' + nx[1] : '') + ' PTS', 15, 165, RANKS[rk][2], 1, 'left', null);
 }
 
 
@@ -3726,6 +3756,129 @@ function drawPackAd(x, y, w, h) {
   G.hits.push({ x, y, w, h, fn: openPack });
 }
 
+
+/* ---------- daily missions: 3 a day (easy, medium, hard), the same for everyone, one free reroll ---------- */
+const MIS_POOL = [
+  [ // easy
+    { k: 'finish', t: () => 'FINISH ANY RACE', ok: r => true },
+    { k: 'daily', t: () => 'FINISH THE DAILY RACE', ok: r => r.mode === 'daily' },
+    { k: 'close6', t: () => 'GET 6 CLOSE CALLS IN ONE RACE', ok: r => r.close >= 6, prog: r => r.close, n: 6 },
+    { k: 'boost3', t: () => 'HIT 3 BOOST PADS IN ONE RACE', ok: r => r.boost >= 3, prog: r => r.boost, n: 3 },
+    { k: 'night', t: () => 'FINISH A RACE AT NIGHT', ok: r => r.night },
+    { k: 'speed200', t: () => 'HIT 200 KM/H', ok: r => r.top >= 200, prog: r => r.top, n: 200 },
+    { k: 'free', t: () => 'FINISH A FREE RUN RACE', ok: r => r.mode === 'free' }
+  ],
+  [ // medium
+    { k: 'close12', t: () => 'GET 12 CLOSE CALLS IN ONE RACE', ok: r => r.close >= 12, prog: r => r.close, n: 12 },
+    { k: 'place', t: d => 'FINISH A RACE IN ' + THEMES[d].name, ok: (r, d) => r.theme === d, arg: rng => (rng() * NT) | 0 },
+    { k: 'top3', t: () => 'FINISH TOP 3 AGAINST RIVALS', ok: r => r.place >= 1 && r.place <= 3 },
+    { k: 'drift800', t: () => 'SCORE 800 DRIFT POINTS IN ONE RACE', ok: r => r.drift >= 800, prog: r => r.drift, n: 800 },
+    { k: 'air3', t: () => 'GET 3 SECONDS OF AIR IN ONE RACE', ok: r => r.air >= 3, prog: r => Math.floor(r.air * 10) / 10, n: 3 },
+    { k: 'storm', t: () => 'FINISH A RACE IN A STORM', ok: r => r.storm },
+    { k: 'manual', t: () => 'FINISH A RACE WITH MANUAL GEARS', ok: r => r.manual },
+    { k: 'silver', t: () => 'EARN A SILVER MEDAL OR BETTER', ok: r => r.medal >= 2 }
+  ],
+  [ // hard
+    { k: 'clean', t: () => 'FINISH 2+ LAPS WITHOUT A HIT', ok: r => r.clean },
+    { k: 'win', t: () => 'WIN A RACE AGAINST MEDIUM OR HARD RIVALS', ok: r => r.place === 1 && r.skill >= 1 },
+    { k: 'gold', t: () => 'EARN A GOLD MEDAL', ok: r => r.medal >= 3 },
+    { k: 'close20', t: () => 'GET 20 CLOSE CALLS IN ONE RACE', ok: r => r.close >= 20, prog: r => r.close, n: 20 },
+    { k: 'drift2000', t: () => 'SCORE 2000 DRIFT POINTS IN ONE RACE', ok: r => r.drift >= 2000, prog: r => r.drift, n: 2000 },
+    { k: 'speed300', t: () => 'HIT 300 KM/H', ok: r => r.top >= 300, prog: r => r.top, n: 300 },
+    { k: 'ghost', t: () => 'BEAT YOUR OWN GHOST', ok: r => r.beatGhost },
+    { k: 'online', t: () => 'FINISH AN ONLINE RACE', ok: r => r.online }
+  ]
+];
+const MIS_COINS = [30, 60, 120], MIS_BONUS = 100;
+function misPick(tier, seed) { const rng = mulberry32(hashStr(seed)), pool = MIS_POOL[tier], m = pool[(rng() * pool.length) | 0]; return { k: m.k, d: m.arg ? m.arg(rng) : 0, p: 0, done: false }; }
+function missions() {
+  const day = today().ymd;
+  if (!SAVE.mis || SAVE.mis.day !== day) {
+    const old = SAVE.mis, streak = old && old.all && old.day === ymdOf(new Date(Date.now() - 864e5)) ? (old.streak | 0) : 0;
+    SAVE.mis = { day, list: [0, 1, 2].map(t => misPick(t, 'MIS|' + day + '|' + t)), rr: false, all: false, streak };
+  }
+  return SAVE.mis;
+}
+const misDef = (m, tier) => MIS_POOL[tier].find(x => x.k === m.k);
+function misReroll(i) {
+  const M = missions(); if (M.rr || M.list[i].done) return false;
+  let pick, k = 0; do { pick = misPick(i, 'MIS|' + M.day + '|' + i + '|R' + k++); } while (pick.k === M.list[i].k && k < 20);
+  M.list[i] = pick; M.rr = true; saveGame(); return true;
+}
+function misCheck() {
+  if (SIM || G.testCar != null) return;
+  const M = missions();
+  const r = { mode: G.mode, close: G.nmCount | 0, boost: G.boostN | 0, night: G.weather === 1 || THEMES[G.theme].id === 'city', storm: G.weather === 2, top: Math.round(G.topV * 3.6),
+    theme: G.theme, place: G.rivals.length && !G.online ? G.place : 0, skill: G.rivals.length ? (G.mode === 'weekly' ? 2 : G.mode === 'career' ? CAREER[G.careerIdx].skill : RIVAL_OPTS[G.freeRivals][1]) : 0,
+    drift: Math.round(G.drift), air: G.airBest, manual: !!OPT.manual, medal: G.medal | 0, clean: !G.crashN && G.laps >= 2, beatGhost: !!(G.newBest && G.hadBest), online: !!G.online };
+  M.list.forEach((m, tier) => {
+    if (m.done) return;
+    const def = misDef(m, tier); if (!def) return;
+    if (def.prog) m.p = Math.max(m.p, def.prog(r));
+    if (def.ok(r, m.d)) { m.done = true; SAVE.coins += MIS_COINS[tier]; G.achQ.push([def.t(m.d).slice(0, 26), MIS_COINS[tier], 'MISSION']); if (G.state === 'finish' || G.state === 'netres') { G.earnItems.push(['MISSION', MIS_COINS[tier]]); G.earned += MIS_COINS[tier]; } }
+  });
+  if (!M.all && M.list.every(m => m.done)) { M.all = true; M.streak = (M.streak | 0) + 1; SAVE.coins += MIS_BONUS; G.achQ.push(['ALL 3 DONE', MIS_BONUS, 'MISSIONS']); if (G.state === 'finish' || G.state === 'netres') { G.earnItems.push(['ALL MISSIONS', MIS_BONUS]); G.earned += MIS_BONUS; } }
+  saveGame();
+}
+function openMissions() { G.state = 'missions'; G.mSel = 0; missions(); }
+function missionsNav(n) {
+  if (n === 'up') G.mSel = (G.mSel + 2) % 3;
+  if (n === 'down') G.mSel = (G.mSel + 1) % 3;
+  if (n === 'ok' || n === 'right') { if (misReroll(G.mSel)) { note('NEW MISSION'); beep(660, 0.06, 0.1); } else { note(missions().rr ? 'ONE REROLL A DAY' : 'ALREADY DONE'); beep(160, 0.12, 0.08); } }
+  if (n === 'back') toTitle();
+}
+function drawMissions() {
+  ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
+  const M = missions();
+  text(ctx, 'MISSIONS', 6, 4, '#ffd23a', 2); drawCoins(W - 5, 6, SAVE.coins, 'right');
+  text(ctx, 'NEW MISSIONS IN ' + nextTrackIn() + (M.streak ? '   ALL-DONE STREAK ' + M.streak : ''), 106, 8, '#9aa0c0', 1);
+  M.list.forEach((m, tier) => {
+    const def = misDef(m, tier), y = 26 + tier * 36, sel = G.mSel === tier;
+    ctx.fillStyle = sel ? '#ffd23a' : '#2a2440'; ctx.fillRect(9, y - 1, 302, 32); ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(10, y, 300, 30);
+    text(ctx, ['EASY', 'MEDIUM', 'HARD'][tier], 16, y + 4, ['#7affa8', '#ffd23a', '#ff8a7a'][tier], 1);
+    text(ctx, def ? def.t(m.d) : '?', 16, y + 13, m.done ? '#7affa8' : '#ffffff', 1, 'left', null);
+    if (def && def.prog && !m.done) { const k = clamp(m.p / def.n, 0, 1); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(16, y + 22, 120, 3); ctx.fillStyle = '#9ad8ff'; ctx.fillRect(16, y + 22, Math.round(120 * k), 3); text(ctx, 'BEST ' + m.p + '/' + def.n, 142, y + 21, '#9aa0c0', 1, 'left', null); }
+    if (m.done) { tick(290, y + 4); text(ctx, 'DONE', 286, y + 4, '#7affa8', 1, 'right'); } else drawCoins(304, y + 4, MIS_COINS[tier], 'right');
+    G.hits.push({ x: 10, y, w: 300, h: 30, fn: () => { if (G.mSel === tier) missionsNav('ok'); else G.mSel = tier; } });
+  });
+  text(ctx, M.all ? 'ALL DONE TODAY! +' + MIS_BONUS + ' BONUS PAID' : 'FINISH ALL 3 FOR A ' + MIS_BONUS + ' COIN BONUS', W / 2, 138, M.all ? '#7affa8' : '#ffd23a', 1, 'center');
+  text(ctx, M.rr ? 'REROLL USED TODAY' : (G.touch ? 'GAS' : 'ENTER') + ': SWAP THE PICKED MISSION (ONCE A DAY)', W / 2, 150, '#c8c8e8', 1, 'center');
+  text(ctx, G.touch ? 'MENU: BACK' : 'ESC: BACK', W / 2, 164, '#6a6a88', 1, 'center');
+}
+
+/* ---------- online seasons: points from online races, ranks Bronze to Diamond, a new season every month ---------- */
+const RANKS = [['BRONZE', 0, '#e0905a', 50], ['SILVER', 100, '#dfe4ee', 150], ['GOLD', 250, '#ffd23a', 300], ['PLATINUM', 500, '#9ae8ff', 500], ['DIAMOND', 900, '#c8a8ff', 800]];
+const seasonId = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+function season() {
+  const id = seasonId();
+  if (!SAVE.season || SAVE.season.id !== id) {
+    const old = SAVE.season;
+    if (old && old.id && old.races) {                         // last season's reward, by the rank you ended on
+      const rk = rankOf(old.pts); SAVE.coins += RANKS[rk][3]; SAVE.seasonPast = (SAVE.seasonPast || []).concat([{ id: old.id, rank: rk, pts: old.pts }]).slice(-12);
+      G.achQ.push([RANKS[rk][0] + ' FINISH', RANKS[rk][3], 'SEASON ' + old.id]);
+    }
+    SAVE.season = { id, pts: 0, races: 0, wins: 0 };
+    saveGame();
+  }
+  return SAVE.season;
+}
+const rankOf = pts => { let r = 0; RANKS.forEach((k, i) => { if (pts >= k[1]) r = i; }); return r; };
+function seasonRace(pos, n) {
+  const S = season(), before = rankOf(S.pts);
+  const pts = 10 + (n > 1 ? ([0, 25, 15, 8, 4][pos] || 2) * Math.min(1, (n - 1) / 2) : 0);
+  S.pts += Math.round(pts); S.races++; if (pos === 1 && n > 1) S.wins++;
+  const after = rankOf(S.pts);
+  if (after > before) G.achQ.push([RANKS[after][0], 0, 'RANK UP']);
+  if (after >= 4) SAVE.st.diamond = 1;
+  return Math.round(pts);
+}
+function rankBadge(x, y, rk, small) {
+  const col = RANKS[rk][2];
+  ctx.fillStyle = col; ctx.fillRect(x + 1, y, 5, 1); ctx.fillRect(x, y + 1, 7, 3); ctx.fillRect(x + 1, y + 4, 5, 1); ctx.fillRect(x + 2, y + 5, 3, 1);
+  ctx.fillStyle = '#1a0c24'; ctx.fillRect(x + 3, y + 1, 1, 3);
+  if (!small) text(ctx, RANKS[rk][0], x + 9, y, col, 1);
+}
+
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
   const s = 'DAILY DASH', x = Math.round(cx - textW(s, sc) / 2);
@@ -3735,7 +3888,7 @@ function drawLogo(cx, y, sc) {
 function menuItems() {
   const m = [['DAILY RACE', () => { G.mode = 'daily'; startRace(); }]];
   if (typeof openCareer === 'function') m.push(['CAREER', openCareer]);
-  m.push(['WEEKLY', () => { G.mode = 'weekly'; startRace(); }]);
+  m.push(['WEEKLY', () => { G.mode = 'weekly'; startRace(); }], ['MISSIONS', openMissions]);
   m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage], ['SUPERCARS', openPack]);
   if (typeof openProfile === 'function') m.push(['PROFILE', openProfile]);
   m.push(['LEADERBOARD', lbOpen], ['SETTINGS', openSettings]);
@@ -3746,7 +3899,8 @@ function drawTitle() {
   panel(0, 0, W, 64, 0.55);
   drawLogo(W / 2, 6, 5);
   text(ctx, "TODAY'S TRACK #" + t.num + ': ' + THEMES[t.theme].name, W / 2, 36, '#ffffff', 1, 'center');
-  text(ctx, THEMES[t.theme].blurb, W / 2, 45, '#9ad8ff', 1, 'center');
+  if (t.twist) text(ctx, "TODAY'S TWIST: " + twistOf(t.twist).name + '. ' + twistOf(t.twist).blurb, W / 2, 45, (G.clock * 2 | 0) % 2 ? '#ff8ad8' : '#ffffff', 1, 'center');
+  else text(ctx, THEMES[t.theme].blurb, W / 2, 45, '#9ad8ff', 1, 'center');
   text(ctx, t.car >= 0 ? "TODAY'S CAR: " + CARS[t.car].name + ' (EVERYONE DRIVES IT)' : "TODAY'S CAR: ANY. PICK YOURS", W / 2, 54, '#ffd23a', 1, 'center');
   drawCoins(W - 5, 4, SAVE.coins, 'right');
   const top = 66, ph = rows * 11 + 5;
@@ -3776,6 +3930,7 @@ function drawCountdown() {
   if (G.medalT) drawMedalLine(140, G.medalT);
   const cfg = raceCfg();
   if (G.mode !== 'daily') text(ctx, G.laps + (G.laps === 1 ? ' LAP' : ' LAPS') + '   TRAFFIC ' + TRAFFIC_NAMES[cfg.traffic] + '   ' + weatherName(G.theme, cfg.weather) + (G.rivals.length ? '   ' + G.rivals.length + ' RIVALS' : ''), W / 2, 150, '#9aa0c0', 1, 'center');
+  if (G.mode === 'daily' && today().twist) text(ctx, 'TWIST: ' + twistOf(today().twist).name + '. ' + twistOf(today().twist).blurb, W / 2, 150, '#ff8ad8', 1, 'center');
   if (G.mode === 'weekly') text(ctx, 'WIN AGAINST 5 HARD RIVALS IN THE ' + G.car.name + '   ENDS IN ' + weekly().left, W / 2, 160, '#ffd23a', 1, 'center');
   if (G.mode === 'career') { const e = CAREER[G.careerIdx]; text(ctx, 'GOAL: ' + goalText(e) + '   REWARD ' + e.reward + (SAVE.career[G.careerIdx] ? ' (DONE)' : ''), W / 2, 160, '#ffd23a', 1, 'center'); }
 }
@@ -3826,6 +3981,7 @@ function frameDraw() {
   else if (st === 'career') { drawCareer(); if (G.touch) drawMenuBox(); }
   else if (st === 'profile') { drawProfile(); if (G.touch) drawMenuBox(); }
   else if (st === 'pack') { drawPack(); if (G.touch) drawMenuBox(); }
+  else if (st === 'missions') { drawMissions(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -3890,7 +4046,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { MIS_POOL, RANKS, TWISTS, PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>
