@@ -225,10 +225,21 @@ const CARS = [
   { id: 'vela',   name: 'VELA GT', style: 'sports', paint: 0, mass: 1250, torque: 410, final: 3.95, grip: 1.14, launch: 0.66, drag: 0.82, brake: 1.10, steer: 1.05, off: 1.60, hitKeep: 0.25, pitch: 1.12, trait: 'FASTEST AND GRIPPY. HATES DIRT' },
   { id: 'brute',  name: 'BRUTE',   style: 'muscle', paint: 4, mass: 1650, torque: 600, final: 4.10, grip: 0.86, launch: 0.74, drag: 1.05, brake: 0.90, steer: 0.92, off: 1.10, hitKeep: 0.34, pitch: 0.78, trait: 'HUGE PULL. SLIDES IN CORNERS' },
   { id: 'ridge',  name: 'RIDGE',   style: 'pickup', paint: 3, mass: 2000, torque: 480, final: 4.30, grip: 0.95, launch: 0.66, drag: 1.25, brake: 0.85, steer: 0.90, off: 0.35, hitKeep: 0.42, pitch: 0.72, trait: 'OFF-ROAD KING. HEAVY' },
-  { id: 'hauler', name: 'HAULER',  style: 'van',    paint: 5, mass: 2150, torque: 380, final: 4.80, grip: 0.93, drag: 1.35, brake: 0.85, steer: 0.88, off: 0.60, hitKeep: 0.55, pitch: 0.90, trait: 'SLOW, BUT SHRUGS OFF HITS' }
+  { id: 'hauler', name: 'HAULER',  style: 'van',    paint: 5, mass: 2150, torque: 380, final: 4.80, grip: 0.93, drag: 1.35, brake: 0.85, steer: 0.88, off: 0.60, hitKeep: 0.55, pitch: 0.90, trait: 'SLOW, BUT SHRUGS OFF HITS' },
+  /* SUPERCAR PACK: five original hypercars, each built on one type of real-world hypercar
+     (proportions about 1.75 times wider than tall, fat rear tyres, one big signature on the tail) */
+  { id: 'hexfang',   name: 'HEXFANG V12',   style: 'wedge',    paint: 11, mass: 1770, torque: 640, final: 3.20, grip: 1.24, launch: 0.80, drag: 0.74, brake: 1.20, steer: 1.02, off: 1.70, hitKeep: 0.30, pitch: 1.45, pack: 'super', trait: 'ALL-WHEEL-DRIVE LAUNCH BEAST. SCREAMING V12' },
+  { id: 'sovereign', name: 'SOVEREIGN 16',  style: 'missile',  paint: 12, mass: 1900, torque: 760, final: 2.95, grip: 1.20, launch: 0.86, drag: 0.66, brake: 1.15, steer: 0.94, off: 1.70, hitKeep: 0.36, pitch: 1.62, pack: 'super', trait: 'UNBEATABLE TOP SPEED. HEAVY IN CORNERS' },
+  { id: 'scarlet',   name: 'SCARLET VEE',   style: 'vee',      paint: 13, mass: 1525, torque: 560, final: 3.35, grip: 1.28, launch: 0.80, drag: 0.76, brake: 1.25, steer: 1.10, off: 1.70, hitKeep: 0.28, pitch: 0.92, pack: 'super', trait: 'QUICKEST ALL-ROUNDER. RASPY V6 JET' },
+  { id: 'filigree',  name: 'FILIGREE V12',  style: 'jewel',    paint: 14, mass: 1280, torque: 500, final: 3.30, grip: 1.22, launch: 0.66, drag: 0.76, brake: 1.20, steer: 1.08, off: 1.70, hitKeep: 0.26, pitch: 0.80, pack: 'super', trait: 'LIGHTEST. REAR DRIVE. BEST WITH MANUAL GEARS' },
+  { id: 'ember',     name: 'EMBER LONGTAIL', style: 'longtail', paint: 15, mass: 1400, torque: 600, final: 3.25, grip: 1.20, launch: 0.70, drag: 0.72, brake: 1.25, steer: 1.06, off: 1.70, hitKeep: 0.28, pitch: 1.18, pack: 'super', trait: 'REAR DRIVE AND TAIL-HAPPY. BORN TO DRIFT' }
 ];
-const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0'];
-const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK'];
+const BASE_CARS = 6;        // the daily and weekly car picks stay on the original six
+const PACKS = [
+  { id: 'super', name: 'SUPERCAR PACK', blurb: '5 HYPERCARS. TEST DRIVE THEM FREE', cars: ['filigree', 'scarlet', 'ember', 'hexfang', 'sovereign'], price: 7000 }
+];
+const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417'];
+const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA'];
 
 /* ---------- 3. pixel car sprites ----------
    Rear views drawn from real proportions (metres) at 32 px per metre.
@@ -241,10 +252,16 @@ const STYLES = {
   sports: { W: 1.90, H: 1.22, clr: 0.10, dia: 0.67, tw: 0.245, glass: 0.30, tumble: 0.28 },
   muscle: { W: 1.92, H: 1.41, clr: 0.13, dia: 0.70, tw: 0.260, glass: 0.28, tumble: 0.18 },
   pickup: { W: 2.00, H: 1.80, clr: 0.25, dia: 0.80, tw: 0.265, glass: 0.22, tumble: 0.10 },
-  van:    { W: 1.90, H: 1.95, clr: 0.18, dia: 0.72, tw: 0.225, glass: 0.25, tumble: 0.08 }
+  van:    { W: 1.90, H: 1.95, clr: 0.18, dia: 0.72, tw: 0.225, glass: 0.25, tumble: 0.08 },
+  // hypercars: wider, lower, fat rear tyres, tiny ground clearance, a narrow cabin between big haunches
+  wedge:    { W: 2.04, H: 1.16, clr: 0.07, dia: 0.76, tw: 0.345, glass: 0.24, tumble: 0.30, hyper: 1 },
+  missile:  { W: 2.06, H: 1.26, clr: 0.08, dia: 0.76, tw: 0.345, glass: 0.24, tumble: 0.26, hyper: 1 },
+  vee:      { W: 2.06, H: 1.10, clr: 0.07, dia: 0.74, tw: 0.345, glass: 0.25, tumble: 0.30, hyper: 1 },
+  jewel:    { W: 2.04, H: 1.17, clr: 0.08, dia: 0.76, tw: 0.325, glass: 0.26, tumble: 0.24, hyper: 1 },
+  longtail: { W: 2.07, H: 1.18, clr: 0.07, dia: 0.72, tw: 0.335, glass: 0.24, tumble: 0.28, hyper: 1 }
 };
 const PPM = 32;
-const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92 };   // taillight height, metres
+const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92, wedge: 0.78, missile: 0.86, vee: 0.8, jewel: 0.8, longtail: 0.8 };   // taillight height, metres
 const GLASS = '#1c2d3d', GLASS_D = '#14212e', GLASS_HI = '#3f6078', TYRE = '#15151b', PLASTIC = '#22222c';
 
 function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
@@ -355,6 +372,66 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
     light(cx - hw + 1, gy - Math.round(1.15 * s), 3, Math.round(0.55 * s)); light(cx + hw - 4, gy - Math.round(1.15 * s), 3, Math.round(0.55 * s));
     plate(bodyBot - 10);
     sideStrip(winB, bodyBot);
+  } else if (S.hyper) {
+    const beltY = gy - Math.round(S.H * (1 - S.glass) * s), roofY = gy - bh, cabW = Math.round(bw * 0.56 / 2) * 2;
+    const CB = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) P(g, x, y, (((x >> 1) + (y >> 1)) & 1) ? '#1b1b1f' : '#2c2c32'); };
+    // haunches: the rear fenders bulge up either side of the narrow cabin
+    for (let y = beltY - 5; y < beltY; y++) {
+      const t = (y - (beltY - 5)) / 5, inner = cabW / 2 - 2, outer = Math.round(lerp(hw * 0.72, hw, Math.sqrt(t)));
+      for (const side of [-1, 1]) for (let x = inner; x < outer; x++) P(g, cx + side * x - (side < 0 ? 1 : 0), y, y === beltY - 5 ? C.hi2 : x > outer - 3 ? C.lo : C.hi);
+    }
+    greenhouse(roofY, beltY - 2, cabW * (1 - S.tumble), 0.12, false, cabW);
+    R(g, cx + ux - cabW / 2, beltY - 2, cabW, 2, C.lo);                      // engine cover lip
+    lowerRows(beltY, bodyBot, cx - hw, bw);
+    const twoTone = styleKey === 'missile' || styleKey === 'jewel';
+    if (twoTone) CB(cx - hw + 1, beltY + (styleKey === 'missile' ? 9 : 7), bw - 2, bodyBot - (beltY + (styleKey === 'missile' ? 9 : 7)) - 1);
+    paintDecal(g, { x0: cx - hw + 4, x1: cx + hw - 4, y0: beltY + 1, y1: beltY + 7 }, decal, paint, cx);
+    sideStrip(beltY, bodyBot);
+    const dfH = styleKey === 'missile' ? 8 : styleKey === 'longtail' ? 9 : 6, dfY = bodyBot - dfH;
+    CB(cx - hw + 6, dfY, bw - 12, dfH);                                       // carbon diffuser
+    R(g, cx - hw + 6, dfY, bw - 12, 1, '#44444e');
+    for (let x = cx - hw + 10; x < cx + hw - 8; x += 5) R(g, x, dfY + 1, 1, dfH - 1, '#0a0a0e');
+    const lit = braking ? lightOn : lightOff, litHi = braking ? lightOnHi : lightOffHi;
+    const pipe = (x, y, r) => { R(g, x, y, r, r, '#b8bcc6'); R(g, x + 1, y + 1, r - 2, r - 2, '#0a0a0e'); P(g, x, y, '#ffffff'); };
+    if (styleKey === 'wedge') {
+      for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {                // chevron lamps at the outer corners
+        const x = side < 0 ? cx - hw + 3 + k : cx + hw - 4 - k;
+        R(g, x, beltY + 2 + k, 2, 1, lit); R(g, x, beltY + 8 - k, 2, 1, lit); if (k === 0) { P(g, x, beltY + 2, litHi); P(g, x, beltY + 8, litHi); }
+      }
+      R(g, cx - 13, beltY + 1, 26, 8, '#141418');                               // hex mesh over the engine
+      for (let y = beltY + 2; y < beltY + 9; y += 2) for (let x = cx - 12 + ((y >> 1) & 1); x < cx + 13; x += 3) P(g, x, y, '#3e3e48');
+      for (const x of [cx - 8, cx + 3]) { const y = beltY + 3; R(g, x, y, 5, 4, '#b8bcc6'); R(g, x + 1, y + 1, 3, 2, '#0a0a0e'); P(g, x, y, '#14141a'); P(g, x + 4, y, '#14141a'); P(g, x, y + 3, '#14141a'); P(g, x + 4, y + 3, '#14141a'); }
+      R(g, cx - hw * 0.8, beltY - 7, hw * 1.6, 2, '#16161c'); R(g, cx - hw * 0.8, beltY - 7, hw * 1.6, 1, '#4a4a56');       // low angular wing
+      P(g, cx - hw * 0.8, beltY - 8, '#16161c'); P(g, cx + hw * 0.8 - 1, beltY - 8, '#16161c');
+    } else if (styleKey === 'missile') {
+      R(g, cx - hw + 3, beltY + 3, bw - 6, 2, lit); R(g, cx - hw + 4, beltY + 3, bw - 8, 1, litHi);          // one light bar, full width
+      R(g, cx + ux, roofY + 1, 1, beltY - roofY - 2, C.hi2);                                                 // the backbone ridge
+      for (const yy of [dfY + 1, dfY + 4]) { R(g, cx - 6, yy, 12, 3, '#b8bcc6'); R(g, cx - 5, yy + 1, 10, 1, '#0a0a0e'); P(g, cx - 6, yy, '#ffffff'); }   // stacked wide exits
+      if (braking) { R(g, cx - hw * 0.5, beltY - 9, 1, 5, '#2a2a34'); R(g, cx + hw * 0.5, beltY - 9, 1, 5, '#2a2a34'); R(g, cx - hw * 0.85, beltY - 10, hw * 1.7, 2, C.lo2); R(g, cx - hw * 0.85, beltY - 10, hw * 1.7, 1, C.b); }
+    } else if (styleKey === 'vee') {
+      R(g, cx - hw + 1, beltY, bw - 2, 1, C.lo2);                                                            // chopped flat tail
+      for (const side of [-1, 1]) for (const k of [0, 1]) { const x = side < 0 ? cx - hw + 4 + k * 9 : cx + hw - 11 - k * 9; R(g, x, beltY + 2, 7, 2, lit); R(g, x + 1, beltY + 2, 5, 1, litHi); }
+      R(g, cx - hw + 4, beltY + 6, bw - 8, 1, '#ffd100');                                                    // yellow pinstripe
+      pipe(cx - 7, dfY + 1, 4); pipe(cx + 3, dfY + 1, 4);
+      R(g, cx - hw * 0.35, beltY - 6, 1, 4, '#2a2a34'); R(g, cx + hw * 0.35, beltY - 6, 1, 4, '#2a2a34');       // pop-up spoiler
+      R(g, cx - hw * 0.7, braking ? beltY - 9 : beltY - 7, hw * 1.4, 2, C.lo); R(g, cx - hw * 0.7, braking ? beltY - 9 : beltY - 7, hw * 1.4, 1, C.hi);
+    } else if (styleKey === 'jewel') {
+      for (const side of [-1, 1]) { const x = side < 0 ? cx - hw + 3 : cx + hw - 10; R(g, x, beltY + 1, 7, 11, '#0e0e12'); for (const k of [0, 1]) { R(g, x + 2, beltY + 2 + k * 5, 3, 3, lit); P(g, x + 2, beltY + 2 + k * 5, litHi); } }
+      const dy = dfY - 3;                                                                                    // polished diamond with four pipes
+      for (let k = 0; k <= 6; k++) { const w = 6 - Math.abs(k - 3) * 2 + 7; R(g, cx - w / 2, dy - 3 + k, w, 1, k === 0 || k === 6 ? '#e8e8f0' : '#a8acb6'); }
+      for (const [ox, oy] of [[-3, -1], [1, -1], [-3, 2], [1, 2]]) { R(g, cx + ox, dy + oy, 2, 2, '#0a0a0e'); }
+      R(g, cx - 10, beltY - 6, 20, 3, '#16161c'); R(g, cx - 8, beltY - 7, 16, 1, '#16161c'); R(g, cx - 9, beltY - 5, 18, 1, braking ? '#5a5a66' : '#34343e');   // oval centre wing
+      R(g, cx - hw + 2, beltY + 13, bw - 4, 1, '#c9a45c');
+    } else {  // longtail
+      for (const side of [-1, 1]) { const x = side < 0 ? cx - hw + 2 : cx + hw - 15; R(g, x, beltY + 1, 13, 7, '#0e0e12'); for (let y = beltY + 2; y < beltY + 7; y += 2) for (let k = x + 1; k < x + 12; k += 2) P(g, k, y, '#24242c');
+        R(g, x, beltY + 1, 13, 1, lit); R(g, x, beltY + 7, 13, 1, lit); R(g, x, beltY + 1, 1, 7, lit); R(g, x + 12, beltY + 1, 1, 7, lit); }
+      for (const side of [-1, 1]) R(g, cx + side * (cabW / 2 + 3) - (side < 0 ? 4 : 0), beltY - 4, 4, 3, '#0a0a0e');   // haunch intakes
+      for (const x0 of [cx - hw + 9, cx + 4]) { const w = hw - 13; for (let y = dfY + 2; y < bodyBot; y++) R(g, x0 + 1, y, w - 2, 1, '#08080c'); R(g, x0, dfY + 1, w, 1, '#3a3a44'); }
+      pipe(cx - 2, beltY + 3, 4);
+      if (braking) { R(g, cx - hw * 0.85, beltY - 9, hw * 1.7, 3, '#16161c'); R(g, cx - hw * 0.85, beltY - 9, hw * 1.7, 1, C.b); R(g, cx - hw * 0.6, beltY - 6, 1, 4, '#2a2a34'); R(g, cx + hw * 0.6, beltY - 6, 1, 4, '#2a2a34'); }
+      else { R(g, cx - hw * 0.9, beltY - 1, hw * 1.8, 1, '#16161c'); }
+    }
+    plate(styleKey === 'jewel' ? beltY + 6 : beltY + 9 + (styleKey === 'wedge' ? 1 : 0));
   } else {
     const beltY = gy - Math.round(S.H * (1 - S.glass) * s), roofY = gy - bh;
     greenhouse(roofY, beltY, bw * (1 - S.tumble), 0.08, false);
@@ -1882,7 +1959,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -1890,7 +1967,7 @@ function today() {
   const day = Date.UTC(y, m, dd) / 864e5, n = day - LAUNCH_DAY;
   const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
   const r = mulberry32(hashStr('CAR-' + ymd))();                 // the daily twist: half the days, everyone drives the same car
-  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
+  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car: r < 0.5 ? -1 : Math.floor(r * 1000) % BASE_CARS };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
 function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : G.mode === 'weekly' ? 'WEEK-' + weekly().id : 'FREE-' + G.freeCode; }
@@ -1916,6 +1993,7 @@ function chooseRaceCar() {
   let idx = G.carIdx;
   if (G.mode === 'daily' && today().car >= 0) idx = today().car;
   if (G.mode === 'weekly') idx = weekly().car;
+  if (G.mode === 'free' && G.testCar != null) idx = G.testCar;
   if (G.mode === 'room' && G.netCfg.rule >= 0) idx = G.netCfg.rule;
   G.car = effCar(CARS[idx]); G.paint = idx === G.carIdx ? G.paint : readPaint(idx); G.decal = readDecal(idx);
 }
@@ -1980,6 +2058,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'pack') {
+    for (const n of nav) { if (G.state !== 'pack') break; packNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'profile') {
     for (const n of nav) { if (G.state !== 'profile') break; profileNav(n); }
@@ -2090,12 +2171,12 @@ function modeLabel() { return G.mode === 'daily' ? 'DAILY #' + today().num : G.m
 /* the weekly challenge: Monday to Sunday, one track, one car and 5 hard rivals, the same for everyone */
 function weekly() {
   const d = new Date(), dow = (d.getDay() + 6) % 7, mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
-  const id = ymdOf(mon), rng = mulberry32(hashStr('WEEK-' + id)), theme = (rng() * NT) | 0, car = (rng() * CARS.length) | 0;
+  const id = ymdOf(mon), rng = mulberry32(hashStr('WEEK-' + id)), theme = (rng() * NT) | 0, car = (rng() * BASE_CARS) | 0;
   const wo = weatherOpts(theme), weather = rng() < 0.4 ? wo[(rng() * wo.length) | 0] : 0, traffic = rng() < 0.5 ? 3 : 2;
   const days = 7 - dow;
   return { id, theme, car, weather, traffic, laps: 3, left: days <= 1 ? nextTrackIn() : days + ' DAYS' };
 }
-function toTitle() { G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; G.rivals = []; garageCar(); loadTrack(); }
+function toTitle() { G.testCar = null; G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; G.rivals = []; garageCar(); loadTrack(); }
 
 
 /* ---------- online rooms ----------
@@ -2728,7 +2809,7 @@ function musicTick() {
 /* ---------- coins, shop data, upgrades, medals ----------
    Saved in this browser as one JSON object (dd.save). */
 let SAVE = null;
-const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
+const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900, filigree: 1500, scarlet: 1800, ember: 2000, hexfang: 2200, sovereign: 3000 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
 const UPG = { e: [0, 0.07, 0.14, 0.21], g: [0, 0.035, 0.07, 0.105], b: [0, 0.25, 0.5, 0.75] };
 function loadSave() {
   let s = null; try { s = JSON.parse(load('dd.save') || 'null'); } catch (e) { }
@@ -2768,6 +2849,7 @@ function pruneSave() {
 }
 function awardCoins() {
   const items = [], add = (l, n) => { if (n > 0) items.push([l, n]); };
+  if (G.testCar != null) { G.earnItems = []; G.earned = 0; G.raceBadge = 0; return; }       // test drives don't pay
   if (G.careerResult && G.careerResult.first) add('CAREER', G.careerResult.reward);
   if (G.mode === 'weekly') { const id = weekly().id; if (!SAVE.paid['wk.' + id]) { SAVE.paid['wk.' + id] = 1; add('WEEKLY', 40); } if (G.weekFirstWin) { SAVE.paid['wkw.' + id] = 1; add('WEEKLY WIN', 150); } }
   if (G.rivals.length && !G.online) add(ordinal(G.place).toUpperCase() + ' PLACE', Math.round(([0, 40, 25, 15][G.place] || 5) * (G.mode === 'free' ? 0.5 : 1)));
@@ -3032,7 +3114,7 @@ function drawGarage() {
   // stats, with upgrades included (they only apply in Free Run)
   const ec = effCar(car, true), skey = car.id + '|' + Math.round(ec.torque) + '|' + ec.grip.toFixed(3);
   const st = G.stats[skey] || (G.stats[skey] = carStats(ec));
-  const bars = [['TOP', st.top / 300, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (ec.grip - 0.6) / 0.66, ''], ['OFF-RD', (1.8 - car.off) / 1.5, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']];
+  const bars = [['TOP', st.top / 370, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (ec.grip - 0.6) / 0.66, ''], ['OFF-RD', (1.8 - car.off) / 1.5, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']];
   bars.forEach(([lb, v, val], i) => {
     const y = 92 + i * 9;
     text(ctx, lb, 186, y, '#9aa0c0', 1);
@@ -3395,7 +3477,7 @@ function drawRivalResults() {
   text(ctx, (G.touch ? 'GAS' : 'ENTER') + ': RETRY   ' + (G.touch ? 'MENU' : 'ESC') + ': ' + (G.mode === 'career' ? 'CAREER' : 'MENU'), W / 2, 141, '#ffffff', 1, 'center');
   text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 153, '#7a80a0', 1, 'center');
 }
-function exitRace() { if (G.mode === 'career') openCareer(); else toTitle(); }
+function exitRace() { if (G.mode === 'career') openCareer(); else if (G.testCar != null) openPack(); else toTitle(); }
 
 /* ---------- career: three cups of four events; finish a cup's goals to open the next ---------- */
 const CUPS = ['ROOKIE CUP', 'PRO CUP', 'LEGEND CUP'];
@@ -3558,6 +3640,92 @@ function drawProfile() {
   text(ctx, G.touch ? 'MENU: BACK' : 'ESC: BACK', 60, 167, '#6a6a88', 1, 'center');
 }
 
+
+/* ---------- car packs: the shop screen and the ad on the title menu ----------
+   PACKS is a list, so the next pack is one more entry (its cars go in CARS with pack: '<id>') */
+const packCars = pk => pk.cars.map(id => CARS.findIndex(c => c.id === id));
+const packLeft = pk => packCars(pk).filter(i => !ownsCar(i));
+const packPrice = pk => { const left = packLeft(pk), full = left.reduce((a, i) => a + PRICES.car[CARS[i].id], 0); return left.length === pk.cars.length ? pk.price : Math.round(full * 0.7 / 50) * 50; };
+function openPack() { G.state = 'pack'; G.testCar = null; G.pkIdx = G.pkIdx || 0; G.pkRow = G.pkRow || 1; G.mode = 'daily'; G.online = false; G.rivals = []; garageCar(); loadTrack(); }
+function packNav(n) {
+  const pk = PACKS[0], cars = packCars(pk);
+  if (n === 'left') { G.pkIdx = (G.pkIdx + cars.length - 1) % cars.length; beep(520, 0.04, 0.08); }
+  if (n === 'right') { G.pkIdx = (G.pkIdx + 1) % cars.length; beep(520, 0.04, 0.08); }
+  if (n === 'up') G.pkRow = (G.pkRow + 3) % 4;
+  if (n === 'down') G.pkRow = (G.pkRow + 1) % 4;
+  if (n === 'back') toTitle();
+  if (n !== 'ok') return;
+  const ci = cars[G.pkIdx], car = CARS[ci];
+  if (G.pkRow <= 1) { if (ownsCar(ci)) { setCar(ci); G.mode = 'free'; startRace(); } else { G.testCar = ci; G.mode = 'free'; startRace(); } return; }
+  if (G.pkRow === 2) {
+    if (ownsCar(ci)) { setCar(ci); note(car.name + ' SELECTED'); beep(660, 0.06, 0.1); return; }
+    const cost = PRICES.car[car.id]; if (SAVE.coins < cost) { note('NEED ' + (cost - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
+    SAVE.coins -= cost; SAVE.cars.push(car.id); if (!SAVE.paints.includes(car.paint)) SAVE.paints.push(car.paint); setCar(ci, car.paint); saveGame(); achCheck();
+    note('BOUGHT ' + car.name); beep(660, 0.08, 0.1); setTimeout(() => beep(990, 0.12, 0.1), 90); return;
+  }
+  const left = packLeft(pk), cost = packPrice(pk);
+  if (!left.length) { note('YOU OWN THE WHOLE PACK'); return; }
+  if (SAVE.coins < cost) { note('NEED ' + (cost - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
+  SAVE.coins -= cost; for (const i of left) { SAVE.cars.push(CARS[i].id); if (!SAVE.paints.includes(CARS[i].paint)) SAVE.paints.push(CARS[i].paint); }
+  setCar(ci, CARS[ci].paint); saveGame(); achCheck(); note(pk.name + ' UNLOCKED!');
+  [660, 880, 990, 1320].forEach((f, k) => setTimeout(() => beep(f, 0.12, 0.1), k * 90));
+}
+function drawPack() {
+  const pk = PACKS[0], cars = packCars(pk), ci = cars[G.pkIdx], car = CARS[ci], owned = ownsCar(ci);
+  ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, pk.name, 6, 4, '#ffd23a', 2); drawCoins(W - 5, 6, SAVE.coins, 'right');
+  // the car, big, on a turntable
+  const sp = carSprite(car, car.paint, Math.round(Math.sin(G.clock * 1.4) * 1.4), (G.clock % 3) > 2.4, 0);
+  ctx.fillStyle = '#2a2440'; ctx.fillRect(6, 112, 170, 6); ctx.fillStyle = '#3a3458'; ctx.fillRect(6, 112, 170, 1);
+  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, 91 - sp.w, 112 - sp.gy * 2, sp.w * 2, sp.h * 2);
+  text(ctx, '<', 4, 64, '#ffffff', 2); text(ctx, '>', 172, 64, '#ffffff', 2);
+  G.hits.push({ x: 0, y: 30, w: 20, h: 70, fn: () => packNav('left') }, { x: 162, y: 30, w: 20, h: 70, fn: () => packNav('right') });
+  // stats on the right
+  text(ctx, car.name, 186, 24, '#ffffff', 1);
+  text(ctx, owned ? 'OWNED' : 'LOCKED', 316, 24, owned ? '#7affa8' : '#ff6a5a', 1, 'right');
+  const st = G.stats[car.id + '|pk'] || (G.stats[car.id + '|pk'] = carStats(car));
+  [['TOP', st.top / 370, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (car.grip - 0.6) / 0.7, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']].forEach(([lb, v, val], i) => {
+    const y = 36 + i * 9; text(ctx, lb, 186, y, '#9aa0c0', 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(216, y, 50, 5); ctx.fillStyle = i === 3 ? '#9ad8ff' : '#ffd23a'; ctx.fillRect(216, y, Math.round(50 * clamp(v, 0.05, 1)), 5);
+    if (val) text(ctx, val, 316, y, '#c8c8e8', 1, 'right', null);
+  });
+  const words = car.trait.split(' '); let line = '', ly = 76;
+  for (const wd of words) { if ((line + ' ' + wd).trim().length > 32) { text(ctx, line.trim(), 186, ly, '#7affa8', 1); ly += 8; line = ''; } line += ' ' + wd; }
+  text(ctx, line.trim(), 186, ly, '#7affa8', 1);
+  // the five cars in a row
+  cars.forEach((i, k) => {
+    const x = 8 + k * 62, y = 122, sel = k === G.pkIdx, c = CARS[i];
+    ctx.fillStyle = sel ? '#ffd23a' : '#2a2440'; ctx.fillRect(x - 1, y - 1, 60, 30); ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(x, y, 58, 28);
+    const s2 = carSprite(c, c.paint, 0, false, 0);
+    ctx.drawImage(s2.img, 0, 0, s2.w, s2.h, x + 29 - s2.w / 4, y + 20 - s2.gy / 2, s2.w / 2, s2.h / 2);
+    text(ctx, ownsCar(i) ? 'OWNED' : String(PRICES.car[c.id]), x + 29, y + 21, ownsCar(i) ? '#7affa8' : '#ffd23a', 1, 'center', null);
+    G.hits.push({ x, y, w: 58, h: 28, fn: () => { G.pkIdx = k; } });
+  });
+  // the three buttons
+  const left = packLeft(pk), full = left.reduce((a, i) => a + PRICES.car[CARS[i].id], 0);
+  const btns = [[owned ? 'RACE IT' : 'TEST DRIVE FREE', '#9ad8ff'], [owned ? 'SELECT' : 'BUY ' + PRICES.car[car.id], '#ffd23a'], [left.length ? 'WHOLE PACK ' + packPrice(pk) : 'PACK OWNED', '#ff8ad8']];
+  btns.forEach(([lb, col], k) => {
+    const x = 8 + k * 104, y = 156, sel = G.pkRow === k + 1;
+    ctx.fillStyle = sel ? col : '#2a2440'; ctx.fillRect(x, y, 100, 11);
+    text(ctx, lb, x + 50, y + 3, sel ? '#1a0c24' : col, 1, 'center', sel ? null : undefined);
+    G.hits.push({ x, y, w: 100, h: 11, fn: () => { if (G.pkRow === k + 1) packNav('ok'); else G.pkRow = k + 1; } });
+  });
+  text(ctx, left.length > 1 ? 'PACK SAVES ' + (full - packPrice(pk)) + ' COINS   MORE PACKS COMING SOON' : 'MORE PACKS COMING SOON', W / 2, 170, '#6a6a88', 1, 'center');
+}
+/* the ad on the title screen: shows a car from the newest pack the player doesn't fully own */
+function drawPackAd(x, y, w, h) {
+  const pk = PACKS.find(p => packLeft(p).length) || PACKS[0], cars = packCars(pk), owned = !packLeft(pk).length;
+  const c = CARS[cars[(G.clock / 2.2 | 0) % cars.length]], flash = (G.clock * 3 | 0) % 2;
+  ctx.fillStyle = flash ? '#ffd23a' : '#ff7417'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#15112a'; ctx.fillRect(x, y, w, h);
+  const sp = carSprite(c, c.paint, Math.round(Math.sin(G.clock * 2) * 1.2), false, 0);
+  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, x + 1, y + h - 1 - sp.gy / 2, sp.w / 2, sp.h / 2);
+  text(ctx, owned ? 'YOUR' : 'NEW!', x + 46, y + 3, flash ? '#ff7417' : '#ffd23a', 1);
+  text(ctx, pk.name, x + 46, y + 10, '#ffffff', 1, 'left', null);
+  text(ctx, owned ? 'RACE THEM NOW' : 'TEST DRIVE FREE', x + 46, y + 18, '#9ad8ff', 1, 'left', null);
+  G.hits.push({ x, y, w, h, fn: openPack });
+}
+
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
   const s = 'DAILY DASH', x = Math.round(cx - textW(s, sc) / 2);
@@ -3568,7 +3736,7 @@ function menuItems() {
   const m = [['DAILY RACE', () => { G.mode = 'daily'; startRace(); }]];
   if (typeof openCareer === 'function') m.push(['CAREER', openCareer]);
   m.push(['WEEKLY', () => { G.mode = 'weekly'; startRace(); }]);
-  m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage]);
+  m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage], ['SUPERCARS', openPack]);
   if (typeof openProfile === 'function') m.push(['PROFILE', openProfile]);
   m.push(['LEADERBOARD', lbOpen], ['SETTINGS', openSettings]);
   return m;
@@ -3591,10 +3759,11 @@ function drawTitle() {
   });
   const best = (() => { try { return JSON.parse(load('dd.best.DAILY-' + t.ymd + '.' + t.theme) || 'null'); } catch (e) { return null; } })();
   const iy = top + ph + 4;
-  panel(W / 2 - 92, iy, 184, 24, 0.6);
-  text(ctx, 'CAR: ' + CARS[G.carIdx].name + '    BEST TODAY: ' + (best ? fmtTime(best.time) : '--'), W / 2, iy + 3, '#c8c8e8', 1, 'center');
+  drawPackAd(5, iy, 128, 26);
+  panel(138, iy, 178, 26, 0.6);
+  text(ctx, 'CAR: ' + CARS[G.carIdx].name + '   BEST: ' + (best ? fmtTime(best.time) : '--'), 227, iy + 4, '#c8c8e8', 1, 'center');
   const sk = streakNow();
-  text(ctx, (sk ? 'STREAK ' + sk + (sk === 1 ? ' DAY' : ' DAYS') : 'NO STREAK YET') + '   NEW TRACK IN ' + nextTrackIn(), W / 2, iy + 14, sk ? '#ffb040' : '#9aa0c0', 1, 'center');
+  text(ctx, (sk ? 'STREAK ' + sk : 'NO STREAK') + '   NEW TRACK ' + nextTrackIn(), 227, iy + 15, sk ? '#ffb040' : '#9aa0c0', 1, 'center');
   if ((G.clock * 2 | 0) % 2 === 0) text(ctx, G.touch ? 'TAP OR GAS TO SELECT' : PAD.on ? 'A TO SELECT' : 'ENTER TO SELECT  M: SOUND', W / 2, iy + 30, '#ffffff', 1, 'center');
 }
 function drawCountdown() {
@@ -3656,6 +3825,7 @@ function frameDraw() {
   else if (st === 'settings') { drawSettings(); if (G.touch) drawMenuBox(); }
   else if (st === 'career') { drawCareer(); if (G.touch) drawMenuBox(); }
   else if (st === 'profile') { drawProfile(); if (G.touch) drawMenuBox(); }
+  else if (st === 'pack') { drawPack(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -3720,7 +3890,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>
