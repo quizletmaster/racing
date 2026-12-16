@@ -243,13 +243,34 @@ CARS.push(
   { id: 'sandlash',  name: 'SANDLASH',      style: 'trophy',     paint: 7,  mass: 2300, torque: 860, final: 4.00, grip: 0.98, launch: 0.72, drag: 1.12, brake: 0.95, steer: 0.95, off: 0.18, hitKeep: 0.82, bash: 0.75, dirt: 1.30, pitch: 0.70, pack: 'rally', trait: 'TROPHY TRUCK. LONG LEGS. BIG JUMPS' },
   { id: 'ironhoof',  name: 'IRONHOOF',      style: 'monster',    paint: 8,  mass: 4500, torque: 1600, final: 4.60, grip: 0.92, launch: 0.72, drag: 1.60, brake: 0.85, steer: 0.86, off: 0.12, hitKeep: 0.95, bash: 1.00, crush: true, dirt: 1.20, pitch: 0.60, pack: 'rally', trait: 'MONSTER TRUCK. DRIVES RIGHT OVER CARS' }
 );
+CARS.push(
+  { id: 'kaze',     name: 'KAZE GT',       style: 't_kaze',     paint: 19, mass: 1350, torque: 450, final: 3.90, grip: 1.12, drag: 0.85, brake: 1.10, steer: 1.08, off: 1.5, hitKeep: 0.28, pitch: 1.25, pack: 'tuner', trait: 'GT WING AND CYAN GLOW. GRIPS AND RIPS' },
+  { id: 'nitrohatch', name: 'NITRO HATCH', style: 't_nitro',    paint: 20, mass: 1080, torque: 330, final: 4.40, grip: 1.08, drag: 0.92, brake: 1.10, steer: 1.18, off: 1.3, hitKeep: 0.30, pitch: 1.40, boostK: 1.4, pack: 'tuner', trait: 'TINY AND TWITCHY. BOOST PADS HIT 40% HARDER' },
+  { id: 'katana',   name: 'KATANA DRIFT',  style: 't_katana',   paint: 8,  mass: 1250, torque: 420, final: 4.10, grip: 1.00, launch: 0.6, drag: 0.88, brake: 1.05, steer: 1.20, off: 1.4, hitKeep: 0.30, pitch: 1.15, pack: 'tuner', trait: 'BUILT TO SLIDE. LOW GRIP, BIG ANGLE' },
+  { id: 'midnight', name: 'MIDNIGHT R',    style: 't_midnight', paint: 6,  mass: 1450, torque: 540, final: 3.70, grip: 1.14, drag: 0.82, brake: 1.15, steer: 1.04, off: 1.5, hitKeep: 0.30, pitch: 1.05, pack: 'tuner', trait: 'WIDE-BODY HIGHWAY MONSTER' },
+  { id: 'boostvan', name: 'BOOSTER VAN',   style: 't_boost',    paint: 9,  mass: 1900, torque: 520, final: 4.20, grip: 0.98, drag: 1.15, brake: 0.95, steer: 0.94, off: 1.1, hitKeep: 0.50, pitch: 0.95, pack: 'tuner', trait: 'SLAMMED VAN WITH A BIG ENGINE' },
+  { id: 'bubble',   name: 'BUBBLE ONE',    style: 'm_bubble',   paint: 22, mass: 520,  torque: 110, final: 5.20, grip: 1.05, drag: 0.70, brake: 1.20, steer: 1.30, off: 1.4, hitKeep: 0.15, pitch: 1.70, narrow: 0.65, pack: 'micro', trait: 'TINY BUBBLE CAR. SQUEEZES THROUGH ANY GAP' },
+  { id: 'keitruck', name: 'KEI TRUCK',     style: 'm_kei',      paint: 5,  mass: 760,  torque: 160, final: 5.00, grip: 1.00, drag: 0.85, brake: 1.10, steer: 1.20, off: 0.6, hitKeep: 0.25, pitch: 1.55, narrow: 0.72, pack: 'micro', trait: 'LITTLE WORK TRUCK. HAPPY ON DIRT' },
+  { id: 'trike',    name: 'TRIKE',         style: 'm_trike',    paint: 7,  mass: 450,  torque: 95,  final: 5.40, grip: 0.92, drag: 0.72, brake: 1.00, steer: 1.35, off: 1.2, hitKeep: 0.12, pitch: 1.85, narrow: 0.6, pack: 'micro', trait: 'THREE WHEELS. WOBBLY BUT FUN' },
+  { id: 'cart',     name: 'PUTT PUTT',     style: 'm_cart',     paint: 23, mass: 420,  torque: 80,  final: 5.80, grip: 1.00, drag: 0.90, brake: 1.10, steer: 1.30, off: 0.9, hitKeep: 0.12, pitch: 2.10, narrow: 0.6, pack: 'micro', trait: 'A GOLF CART. YES, REALLY' },
+  { id: 'kaibox',   name: 'KEI BOX',       style: 'm_box',      paint: 24, mass: 820,  torque: 170, final: 5.00, grip: 0.98, drag: 0.95, brake: 1.05, steer: 1.15, off: 1.0, hitKeep: 0.28, pitch: 1.50, narrow: 0.72, pack: 'micro', trait: 'TALL LITTLE BOX ON WHEELS' },
+  { id: 'hoverjet', name: 'HOVERJET',      style: 'f_hover',    paint: 5,  mass: 1100, torque: 520, final: 3.40, grip: 1.10, drag: 0.70, brake: 1.25, steer: 1.10, off: 0.10, hitKeep: 0.30, pitch: 1.95, dirt: 1.15, pack: 'future', trait: 'HOVERS. NO SLOWDOWN OFF THE ROAD' },
+  { id: 'volt',     name: 'VOLT X',        style: 'f_volt',     paint: 19, mass: 1850, torque: 900, final: 2.90, grip: 1.22, launch: 0.92, drag: 0.66, brake: 1.20, steer: 0.98, off: 1.6, hitKeep: 0.35, pitch: 2.20, pack: 'future', trait: 'ELECTRIC HYPERCAR. INSTANT LAUNCH' },
+  { id: 'prism',    name: 'PRISM TRUCK',   style: 'f_prism',    paint: 21, mass: 2700, torque: 950, final: 3.60, grip: 1.02, launch: 0.85, drag: 1.05, brake: 1.05, steer: 0.92, off: 0.3, hitKeep: 0.80, bash: 0.6, pitch: 1.80, pack: 'future', trait: 'ARMOURED ELECTRIC TRUCK. SHOVES TRAFFIC' },
+  { id: 'pulse',    name: 'PULSE GT',      style: 'f_pulse',    paint: 20, mass: 1350, torque: 640, final: 3.20, grip: 1.20, drag: 0.70, brake: 1.25, steer: 1.08, off: 1.6, hitKeep: 0.28, pitch: 2.00, pack: 'future', trait: 'NEON GLOW HYPER COUPE' },
+  { id: 'nova',     name: 'NOVA POD',      style: 'f_nova',     paint: 22, mass: 700,  torque: 260, final: 4.20, grip: 1.10, drag: 0.65, brake: 1.25, steer: 1.25, off: 0.10, hitKeep: 0.20, pitch: 2.30, narrow: 0.75, pack: 'future', trait: 'HOVER POD. SMALL, QUICK, FLOATS OVER GRASS' }
+);
 const BASE_CARS = 6;        // the daily and weekly car picks stay on the original six
 const PACKS = [
   { id: 'super', name: 'SUPERCAR PACK', blurb: '5 HYPERCARS. TEST DRIVE THEM FREE', cars: ['filigree', 'scarlet', 'ember', 'hexfang', 'sovereign'], price: 7000 },
-  { id: 'rally', name: 'RALLY PACK', blurb: 'RUGGED 4X4S THAT SHOVE TRAFFIC', cars: ['gravel', 'serengeti', 'raider', 'sandlash', 'ironhoof'], price: 6500 }
+  { id: 'rally', name: 'RALLY PACK', blurb: 'RUGGED 4X4S THAT SHOVE TRAFFIC', cars: ['gravel', 'serengeti', 'raider', 'sandlash', 'ironhoof'], price: 6500 },
+  { id: 'tuner', name: 'TUNER PACK', blurb: 'WINGS, GLOW AND BIG EXHAUSTS', cars: ['nitrohatch', 'boostvan', 'katana', 'kaze', 'midnight'], price: 4500 },
+  { id: 'micro', name: 'MICRO PACK', blurb: 'TINY CARS THAT SLIP THROUGH GAPS', cars: ['bubble', 'trike', 'keitruck', 'kaibox', 'cart'], price: 1800 },
+  { id: 'future', name: 'FUTURE PACK', blurb: 'HOVER CARS AND ELECTRIC HYPERCARS', cars: ['nova', 'hoverjet', 'prism', 'pulse', 'volt'], price: 9000 }
 ];
-const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417', '#c8a66a', '#b8321e', '#6b5a3a'];
-const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA', 'SAFARI SAND', 'DESERT RED', 'MUD'];
+const AD_PACKS = ['tuner', 'micro', 'future'];       // the title-screen ad rotates through these
+const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417', '#c8a66a', '#b8321e', '#6b5a3a', '#2af0e8', '#ff2a9a', '#c8ccd4', '#7ae8b0', '#2a8a3a', '#f0e0c0'];
+const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA', 'SAFARI SAND', 'DESERT RED', 'MUD', 'NEON CYAN', 'HOT MAGENTA', 'CHROME', 'MINT', 'COURSE GREEN', 'CREAM'];
 
 /* ---------- 3. pixel car sprites ----------
    Rear views drawn from real proportions (metres) at 32 px per metre.
@@ -274,14 +295,34 @@ const STYLES = {
   safari:     { W: 1.95, H: 1.98, clr: 0.30, dia: 0.84, tw: 0.280, glass: 0.27, tumble: 0.06, rug: 1, show: 0.62 },
   raid:       { W: 2.10, H: 1.95, clr: 0.36, dia: 0.90, tw: 0.300, glass: 0.20, tumble: 0.22, rug: 1, show: 0.64 },
   trophy:     { W: 2.25, H: 1.88, clr: 0.42, dia: 0.94, tw: 0.320, glass: 0.22, tumble: 0.18, rug: 1, show: 0.66 },
-  monster:    { W: 2.50, H: 2.62, clr: 1.05, dia: 1.65, tw: 0.620, glass: 0.20, tumble: 0.14, rug: 1, show: 1 }
+  monster:    { W: 2.50, H: 2.62, clr: 1.05, dia: 1.65, tw: 0.620, glass: 0.20, tumble: 0.14, rug: 1, show: 1 },
+  // TUNER PACK
+  t_kaze:   { base: 'sports', kit: 'wing glow wide', glow: '#2af0e8', clr: 0.07 },
+  t_nitro:  { base: 'hatch', kit: 'duck glow pipe livery', glow: '#ff2a9a', liv: '#ffffff', clr: 0.09 },
+  t_katana: { base: 'coupe', kit: 'duck wide glow livery', glow: '#b04aff', liv: '#1a1a22', clr: 0.08 },
+  t_midnight: { base: 'sports', kit: 'wide wing glow pipe', glow: '#3aff7a', wingCol: '#3aff7a', clr: 0.07 },
+  t_boost:  { base: 'van', kit: 'glow livery pipe', glow: '#2af0e8', liv: '#ff2a9a', clr: 0.08, H: 1.75 },
+  // MICRO PACK: small and narrow, they slip through gaps in traffic
+  m_bubble: { base: 'hatch', kit: 'bubble', W: 1.36, H: 1.30, glass: 0.52, clr: 0.13 },
+  m_kei:    { base: 'pickup', W: 1.42, H: 1.72, clr: 0.18 },
+  m_trike:  { base: 'hatch', kit: 'trike', W: 1.30, H: 1.36, glass: 0.4, clr: 0.16 },
+  m_cart:   { base: 'hatch', kit: 'cart', W: 1.22, H: 1.80, glass: 0.55, clr: 0.16, dia: 0.5, tw: 0.17 },
+  m_box:    { base: 'van', W: 1.42, H: 1.80, clr: 0.15 },
+  // FUTURE PACK
+  f_hover:  { base: 'wedge', kit: 'hover strip', hover: 1, glow: '#2af0e8', clr: 0.22 },
+  f_volt:   { base: 'missile', kit: 'strip', glow: '#3aa8ff' },
+  f_prism:  { base: 'pickup', kit: 'angular strip', glow: '#ff2a9a', W: 2.05, H: 1.80, clr: 0.24, tumble: 0.2 },
+  f_pulse:  { base: 'longtail', kit: 'strip glow', glow: '#b04aff' },
+  f_nova:   { base: 'hatch', kit: 'bubble hover strip', hover: 1, glow: '#7ae8b0', W: 1.6, H: 1.4, glass: 0.5, clr: 0.24 }
 };
 const PPM = 32;
-const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92, wedge: 0.78, missile: 0.86, vee: 0.8, jewel: 0.8, longtail: 0.8, rallyhatch: 0.9, safari: 1.2, raid: 1.3, trophy: 1.25, monster: 2.0 };   // taillight height, metres
+const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92, wedge: 0.78, missile: 0.86, vee: 0.8, jewel: 0.8, longtail: 0.8, rallyhatch: 0.9, safari: 1.2, raid: 1.3, trophy: 1.25, monster: 2.0,
+  t_kaze: 0.74, t_nitro: 0.86, t_katana: 0.8, t_midnight: 0.74, t_boost: 0.92, m_bubble: 0.7, m_kei: 0.9, m_trike: 0.75, m_cart: 0.7, m_box: 0.9, f_hover: 0.9, f_volt: 0.86, f_prism: 1.0, f_pulse: 0.8, f_nova: 0.8 };   // taillight height, metres
 const GLASS = '#1c2d3d', GLASS_D = '#14212e', GLASS_HI = '#3f6078', TYRE = '#15151b', PLASTIC = '#22222c';
 
 function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
-  const S = STYLES[styleKey], s = PPM;
+  let S = STYLES[styleKey]; const s = PPM;
+  if (S.base) { S = Object.assign({}, STYLES[S.base], S); styleKey = S.base; }      // pack cars: a base body with its own size and a kit on top
   const bw = Math.round(S.W * s / 2) * 2, hw = bw / 2, bh = Math.round(S.H * s);
   const cw = 84, ch = bh + 9, gy = ch - 4, cx = cw / 2;
   const [c, g] = mk(cw, ch);
@@ -292,7 +333,7 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
   const tyreH = Math.round(S.dia * s * (S.show || 0.5)), tyreW = Math.max(5, Math.round(S.tw * s));
   const tx = Math.round((S.W - S.tw - 0.08) * s / 2);
   // tyres (outer face nearly flush with the body side)
-  for (const side of [-1, 1]) {
+  for (const side of (S.hover || S.kit === 'trike' ? [] : [-1, 1])) {
     const extra = (turn !== 0 && side === sideDir) ? Math.abs(turn) : 0;
     const x0 = Math.round(cx + side * (tx + extra) - tyreW / 2);
     if (S.rug) {                                  // knobby tread: blocks that stick out at the edges, chevron lugs on the face
@@ -591,6 +632,7 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
     const roofY = gy - bh;
     if (styleKey !== 'van') R(g, cx + ux - 5, roofY + 3, 10, 1, lightOn); else R(g, cx + ux - 6, roofY + 2, 12, 1, lightOn);
   }
+  if (S.kit) drawKit(g, S, { cx, gy, bw, hw, bh, bodyBot, s, C, braking, ux, tyreH, tyreW, tx });
   if (dmg) damageSprite(g, cw, ch, C, dmg, styleKey);
   outline(c);
   if (tint) {                                    // night or storm: darken only the car's own pixels
@@ -605,6 +647,31 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
   return { img: c, w: cw, h: ch, gy, bw };
 }
 const carCache = {};
+/* kits: what makes a tuner, a micro car or a future car look like itself, drawn over its base body */
+function drawKit(g, S, o) {
+  const { cx, gy, bw, hw, bh, bodyBot, s, C, braking, ux } = o, roofY = gy - bh, beltY = gy - Math.round(S.H * (1 - S.glass) * s);
+  const glow = S.glow || '#2af0e8', kits = S.kit.split(' ');
+  for (const k of kits) {
+    if (k === 'glow') { R(g, cx - hw + 3, bodyBot + 1, bw - 6, Math.max(1, gy - bodyBot - 1), glow); R(g, cx - hw - 2, gy, bw + 4, 1, glow); }
+    if (k === 'wing') { const y = beltY - 6; R(g, cx + ux - hw - 2, y, bw + 4, 2, '#16161e'); R(g, cx + ux - hw - 2, y, bw + 4, 1, S.wingCol || '#3a3a48'); R(g, cx + ux - hw - 2, y - 2, 2, 5, '#16161e'); R(g, cx + ux + hw, y - 2, 2, 5, '#16161e'); R(g, cx - hw * 0.45, y + 2, 1, 5, '#2a2a34'); R(g, cx + hw * 0.45, y + 2, 1, 5, '#2a2a34'); }
+    if (k === 'duck') { R(g, cx - hw + 3, beltY - 2, bw - 6, 2, C.lo); R(g, cx - hw + 3, beltY - 2, bw - 6, 1, C.hi); }
+    if (k === 'wide') for (const sd of [-1, 1]) { const x = sd < 0 ? cx - hw - 3 : cx + hw; R(g, x, bodyBot - 7, 3, 8, C.lo); R(g, x, bodyBot - 7, 3, 1, C.hi); }
+    if (k === 'pipe') { R(g, cx + hw - 13, bodyBot - 5, 7, 5, '#c8ccd4'); R(g, cx + hw - 12, bodyBot - 4, 5, 3, '#0a0a0e'); P(g, cx + hw - 13, bodyBot - 5, '#ffffff'); }
+    if (k === 'livery') for (let y = beltY + 1; y < bodyBot - 3; y++) { const x = cx - hw + 2 + (y - beltY) * 3; if (x + 8 > cx + hw - 2) break; R(g, x, y, 5, 1, S.liv || '#ffffff'); R(g, x + 6, y, 2, 1, glow); }
+    if (k === 'strip') { R(g, cx - hw + 2, beltY + 3, bw - 4, 2, braking ? '#ff4a4a' : glow); R(g, cx - hw + 2, beltY + 3, bw - 4, 1, '#ffffff'); }
+    if (k === 'hover') { for (const sd of [-1, 1]) { const x = cx + sd * (hw - 9) - 5; R(g, x, bodyBot, 10, 3, '#2a2a34'); R(g, x + 1, bodyBot + 3, 8, 2, glow); R(g, x + 3, bodyBot + 5, 4, 1, '#ffffff'); } R(g, cx - hw, gy, bw, 1, glow); }
+    if (k === 'trike') { const w = Math.round(o.tyreW * 1.1), h = o.tyreH + 2; R(g, cx - w / 2, gy - h, w, h, '#15151b'); for (let y = gy - h + 1; y < gy; y += 2) R(g, cx - w / 2 + 1, y, w - 2, 1, '#2a2a32'); }
+    if (k === 'cart') {                               // golf cart: open sides, roof on posts, seat back, bag rack
+      g.clearRect(cx - hw, roofY, bw, beltY - roofY);
+      R(g, cx - hw, roofY + 1, bw, 3, C.b); R(g, cx - hw, roofY + 1, bw, 1, C.hi);
+      R(g, cx - hw + 2, roofY + 4, 2, beltY - roofY - 4, '#3a3a44'); R(g, cx + hw - 4, roofY + 4, 2, beltY - roofY - 4, '#3a3a44');
+      R(g, cx - hw + 5, beltY - 9, bw - 10, 8, '#2a2a34'); R(g, cx - hw + 5, beltY - 9, bw - 10, 1, '#4a4a56');
+      R(g, cx + hw - 12, beltY - 14, 6, 13, '#3a6a2a'); R(g, cx + hw - 11, beltY - 16, 1, 3, '#c8ccd4'); R(g, cx + hw - 9, beltY - 17, 1, 4, '#c8ccd4');
+    }
+    if (k === 'bubble') { g.clearRect(cx - hw - 4, 0, bw + 8, roofY); for (let y = roofY; y < beltY; y++) { const t = (y - roofY) / (beltY - roofY), w = Math.round(bw * 0.86 * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)))); g.clearRect(cx - hw, y, bw, 1); R(g, cx - w / 2, y, w, 1, t < 0.25 ? '#5a7a98' : '#2a4058'); P(g, cx - w / 2 + 2, y, '#8ab0d0'); } }
+    if (k === 'angular') { for (let y = roofY; y < beltY; y++) { const t = (y - roofY) / (beltY - roofY), w = Math.round(bw * (0.5 + 0.46 * t)); g.clearRect(cx - hw, y, bw, 1); R(g, cx + ux - w / 2, y, w, 1, y < roofY + 2 ? C.hi2 : t < 0.7 ? '#1c2d3d' : C.lo); R(g, cx + ux - w / 2, y, 1, 1, C.hi); R(g, cx + ux + w / 2 - 1, y, 1, 1, C.lo2); } }
+  }
+}
 function carSprite(car, paintIdx, turn, braking, decal, tint, dmg) {
   const key = car.style + paintIdx + '|' + turn + '|' + (braking ? 1 : 0) + '|' + (decal | 0) + '|' + (tint | 0) + '|' + (dmg | 0);
   return carCache[key] || (carCache[key] = drawCar(car.style, PAINTS[paintIdx], turn, braking, decal | 0, tint | 0, dmg | 0));
@@ -1785,13 +1852,13 @@ const RAMP_W = 0.78;                                      // ramps cover the mid
 function rampAt(seg, t, x) { const r = seg.ramp; return r && Math.abs(x) < RAMP_W ? lerp(r.a, r.b, t) : 0; }
 /* jumps: the car keeps its own height; when the road drops away faster than gravity can pull, it flies */
 function airStep(p, rh, slope, dt, th) {
-  const gv = 9.81 * (th.space ? 0.45 : 1);
+  const gv = 9.81 * (th.space ? 0.8 : 1.75);                 // arcade gravity: up quick, down quicker (still floaty on the moon)
   if (p.air <= 0.05) {
     const pred = p.h + p.vz * dt - 0.5 * gv * dt * dt;      // where the car would be if nothing held it down
-    if (pred > rh + 0.05 && p.v > 8) { p.h = pred; p.vz = Math.min(p.vz, th.space ? 8 : 11) - gv * dt; p.air = p.h - rh; p.airT = 0; return; }
+    if (pred > rh + 0.05 && p.v > 8) { p.h = pred; p.vz = Math.min(p.vz, th.space ? 8 : 10) - gv * dt; p.air = p.h - rh; p.airT = 0; return; }
     p.vz = clamp((rh - p.h) / dt, -40, 40); p.h = rh; p.air = 0; return;
   }
-  p.vz -= gv * dt; p.h += p.vz * dt; p.airT = (p.airT || 0) + dt;
+  p.vz -= gv * dt * (p.vz < 0 ? 1.25 : 1); p.h += p.vz * dt; p.airT = (p.airT || 0) + dt;      // falls faster than it rises
   if (p.h <= rh) {
     const hit = p.vz - p.v * slope;
     p.h = rh; p.air = 0;
@@ -1821,7 +1888,7 @@ function landed(p, hit, t) {
   if (hit < -9 - (G.car.soft || 0) * 1.5) p.v *= 0.94;                                   // a heavy landing scrubs speed
   const cs = p.carScreen;
   if (cs) for (let i = 0; i < 10; i++) puff(cs.x + (Math.random() - 0.5) * cs.hw * 2, cs.y, i % 2 ? '#d8d0c0' : '#ffd860', (Math.random() - 0.5) * 60, 10 + Math.random() * 20, 0.5, 2);
-  if (G.state === 'race' && t > 0.35) { G.airTotal += t; G.airBest = Math.max(G.airBest, t); G.airFlash = 1.2; G.airLast = t; }
+  if (G.state === 'race' && t > 0.25) { G.airTotal += t; G.airBest = Math.max(G.airBest, t); G.airFlash = 1.2; G.airLast = t; }
 }
 function driveStep(dt, inp) {
   const car = G.car, p = player, th = THEMES[G.theme], tr = G.track;
@@ -1904,7 +1971,7 @@ function driveStep(dt, inp) {
     // near miss: we just went past it, closer than a normal lane change but without touching
     if (c.crushed) continue;
     if (!hit && G.state === 'race' && pd > 0 && dz <= 0 && dz > -800 && Math.abs(p.x - c.lane) < 0.54 && Math.abs(p.x - c.lane) >= 0.4) nearMiss();
-    if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9 && (p.air || 0) < 1.1) {
+    if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 * (car.narrow || 1) && p.v > c.v * 0.9 && (p.air || 0) < 1.1) {
       hit = true;
       if (car.crush && p.v > c.v + 3) {                    // monster truck: climb over it and flatten it
         if (SIM) { p.v *= 0.95; continue; }                // off-screen runs (medal times) never touch the real traffic
@@ -2303,6 +2370,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'coinshop') {
+    for (const n of nav) { if (G.state !== 'coinshop') break; coinShopNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'mods') {
     for (const n of nav) { if (G.state !== 'mods') break; modsNav(n); }
@@ -3111,7 +3181,7 @@ function musicTick() {
 /* ---------- coins, shop data, upgrades, medals ----------
    Saved in this browser as one JSON object (dd.save). */
 let SAVE = null;
-const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900, filigree: 1500, scarlet: 1800, ember: 2000, hexfang: 2200, sovereign: 3000, gravel: 1200, serengeti: 1400, raider: 1800, sandlash: 2200, ironhoof: 3000 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
+const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900, filigree: 1500, scarlet: 1800, ember: 2000, hexfang: 2200, sovereign: 3000, gravel: 1200, serengeti: 1400, raider: 1800, sandlash: 2200, ironhoof: 3000, kaze: 1400, nitrohatch: 900, katana: 1300, midnight: 1800, boostvan: 1100, bubble: 400, keitruck: 500, trike: 450, cart: 600, kaibox: 550, hoverjet: 2400, volt: 3200, prism: 2600, pulse: 2800, nova: 1600 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
 const UPG = { e: [0, 0.07, 0.14, 0.21], g: [0, 0.035, 0.07, 0.105], b: [0, 0.25, 0.5, 0.75] };
 function loadSave() {
   let s = null; try { s = JSON.parse(load('dd.save') || 'null'); } catch (e) { }
@@ -3285,7 +3355,7 @@ function awardCoins() {
   }
   if (G.driftCur > 0) bankDrift();
   if (G.drift >= 250) add('DRIFT', Math.min(80, Math.floor(G.drift / 250) * 5));
-  if (G.airTotal >= 1) add('AIR TIME', Math.min(60, Math.round(G.airTotal * 6)));
+  if (G.airTotal >= 0.6) add('AIR TIME', Math.min(60, Math.round(G.airTotal * 10)));
   if (G.raceBadge) items.push(['BADGE', G.raceBadge]);     // badges won mid-race were paid when they popped up
   G.earnItems = items; G.earned = items.reduce((a, b) => a + b[1], 0);
   SAVE.coins += G.earned - (G.raceBadge | 0); SAVE.st.earned += G.earned; pruneSave(); saveGame();
@@ -3996,7 +4066,7 @@ const ACH = [
   ['weather', 'STORM CHASER', 'FINISH A RACE IN A STORM AND ONE AT NIGHT', 60, st => st.storm >= 1 && st.night >= 1],
   ['collector', 'COLLECTOR', 'OWN 4 CARS', 100, () => SAVE.cars.length >= 4],
   ['drift', 'SIDEWAYS', 'SCORE 3000 DRIFT POINTS IN ONE RACE', 80, st => st.drift >= 3000],
-  ['air', 'FREQUENT FLYER', 'STAY IN THE AIR FOR 2 SECONDS', 60, st => st.air >= 2],
+  ['air', 'FREQUENT FLYER', 'STAY IN THE AIR FOR 1.2 SECONDS', 60, st => st.air >= 1.2],
   ['diamond', 'DIAMOND', 'REACH DIAMOND RANK IN AN ONLINE SEASON', 300, st => st.diamond >= 1],
   ['missions', 'ON A MISSION', 'FINISH ALL 3 DAILY MISSIONS', 60, () => SAVE.mis && SAVE.mis.all],
   ['crush', 'CAR CRUSHER', 'FLATTEN 10 CARS WITH A MONSTER TRUCK', 100, st => st.crush >= 10],
@@ -4089,6 +4159,30 @@ const packCars = pk => pk.cars.map(id => CARS.findIndex(c => c.id === id));
 const packLeft = pk => packCars(pk).filter(i => !ownsCar(i));
 const packPrice = pk => { const left = packLeft(pk), full = left.reduce((a, i) => a + PRICES.car[CARS[i].id], 0); return left.length === pk.cars.length ? pk.price : Math.round(full * 0.7 / 50) * 50; };
 function newestPack() { for (let i = PACKS.length - 1; i >= 0; i--) if (packLeft(PACKS[i]).length) return i; return PACKS.length - 1; }
+/* COIN SHOP: a placeholder only. No payment is taken and nothing is collected; real payments would need an adult's
+   account with a payment provider and a server (see the README). Buttons just say "coming soon". */
+const COIN_OFFERS = [['USD 0.99', 1000], ['USD 2.99', 3500], ['USD 4.99', 6500], ['USD 9.99', 15000]];
+function openCoinShop() { G.csFrom = G.state; G.state = 'coinshop'; G.csSel = 0; }
+function coinShopNav(n) {
+  if (n === 'up') G.csSel = (G.csSel + COIN_OFFERS.length - 1) % COIN_OFFERS.length;
+  if (n === 'down') G.csSel = (G.csSel + 1) % COIN_OFFERS.length;
+  if (n === 'ok') { note('COMING SOON. NOTHING CHARGED'); beep(330, 0.08, 0.08); }
+  if (n === 'back') G.state = G.csFrom || 'title';
+}
+function drawCoinShop() {
+  ctx.fillStyle = 'rgba(8,6,18,0.92)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'COIN SHOP', W / 2, 8, '#ffd23a', 2, 'center'); text(ctx, 'COMING SOON', W / 2, 26, '#ff8ad8', 1, 'center');
+  COIN_OFFERS.forEach(([price, coins], i) => {
+    const y = 40 + i * 24, sel = G.csSel === i;
+    ctx.fillStyle = sel ? '#ffd23a' : '#2a2440'; ctx.fillRect(69, y - 1, 182, 21); ctx.fillStyle = '#15112a'; ctx.fillRect(70, y, 180, 19);
+    drawCoins(80, y + 7, coins, 'left'); text(ctx, price, 240, y + 7, '#6a6a88', 1, 'right');
+    ctx.fillStyle = '#3a3458'; ctx.fillRect(150, y + 5, 52, 10); text(ctx, 'SOON', 176, y + 8, '#8a8aa8', 1, 'center');
+    G.hits.push({ x: 70, y, w: 180, h: 19, fn: () => { G.csSel = i; coinShopNav('ok'); } });
+  });
+  text(ctx, 'PREVIEW ONLY. NO PAYMENTS ARE TAKEN AND NO CARD DETAILS ARE ASKED FOR', W / 2, 140, '#9aa0c0', 1, 'center', null);
+  text(ctx, 'EARN COINS BY RACING, MISSIONS AND ACHIEVEMENTS', W / 2, 151, '#7affa8', 1, 'center', null);
+  text(ctx, G.touch ? 'MENU: BACK' : 'ESC: BACK', W / 2, 166, '#6a6a88', 1, 'center');
+}
 function openPack(pi) { if (typeof pi === 'number') { G.pkPack = pi; G.pkIdx = 0; } else if (G.pkPack == null) G.pkPack = newestPack(); G.state = 'pack'; G.testCar = null; G.pkIdx = G.pkIdx || 0; G.pkRow = G.pkRow || 1; G.mode = 'daily'; G.online = false; G.rivals = []; garageCar(); loadTrack(); }
 function packNav(n) {
   const pk = PACKS[G.pkPack | 0], cars = packCars(pk);
@@ -4119,12 +4213,14 @@ function drawPack() {
   const pk = PACKS[G.pkPack | 0], cars = packCars(pk), ci = cars[G.pkIdx], car = CARS[ci], owned = ownsCar(ci);
   ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
   PACKS.forEach((p2, i) => {                                                       // pack tabs
-    const x = 4 + i * 92, sel = i === (G.pkPack | 0), on = sel && G.pkRow === 0;
-    ctx.fillStyle = on ? '#ffd23a' : sel ? '#3a3060' : '#1a1630'; ctx.fillRect(x, 3, 88, 12);
-    text(ctx, p2.name, x + 44, 6, on ? '#1a0c24' : sel ? '#ffd23a' : '#7a80a0', 1, 'center', on ? null : undefined);
-    G.hits.push({ x, y: 3, w: 88, h: 12, fn: () => { G.pkPack = i; G.pkIdx = 0; } });
+    const x = 3 + i * 44, sel = i === (G.pkPack | 0), on = sel && G.pkRow === 0;
+    ctx.fillStyle = on ? '#ffd23a' : sel ? '#3a3060' : '#1a1630'; ctx.fillRect(x, 3, 42, 12);
+    text(ctx, p2.name.split(' ')[0].slice(0, 8), x + 21, 6, on ? '#1a0c24' : sel ? '#ffd23a' : '#7a80a0', 1, 'center', on ? null : undefined);
+    G.hits.push({ x, y: 3, w: 42, h: 12, fn: () => { G.pkPack = i; G.pkIdx = 0; } });
   });
-  drawCoins(W - 5, 6, SAVE.coins, 'right');
+  drawCoins(W - 5, 4, SAVE.coins, 'right');
+  ctx.fillStyle = '#3ac85a'; ctx.fillRect(W - 46, 11, 42, 9); text(ctx, 'BUY COINS', W - 25, 13, '#0a2a10', 1, 'center', null);   // placeholder, see openCoinShop
+  G.hits.push({ x: W - 46, y: 11, w: 42, h: 9, fn: openCoinShop });
   // the car, big, on a turntable
   const sp = carSprite(car, car.paint, Math.round(Math.sin(G.clock * 1.4) * 1.4), (G.clock % 3) > 2.4, 0);
   ctx.fillStyle = '#2a2440'; ctx.fillRect(6, 112, 170, 6); ctx.fillStyle = '#3a3458'; ctx.fillRect(6, 112, 170, 1);
@@ -4167,7 +4263,7 @@ function drawPack() {
 }
 /* the ad on the title screen: shows a car from the newest pack the player doesn't fully own */
 function drawPackAd(x, y, w, h) {
-  const pi = newestPack(), pk = PACKS[pi], cars = packCars(pk), owned = !packLeft(pk).length;
+  const pi = PACKS.findIndex(q => q.id === AD_PACKS[(G.clock / 6.6 | 0) % AD_PACKS.length]), pk = PACKS[pi], cars = packCars(pk), owned = !packLeft(pk).length;
   const c = CARS[cars[(G.clock / 2.2 | 0) % cars.length]], flash = (G.clock * 3 | 0) % 2;
   ctx.fillStyle = flash ? '#ffd23a' : '#ff7417'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = '#15112a'; ctx.fillRect(x, y, w, h);
@@ -4197,7 +4293,7 @@ const MIS_POOL = [
     { k: 'place', t: d => 'FINISH A RACE IN ' + THEMES[d].name, ok: (r, d) => r.theme === d, arg: rng => (rng() * NT) | 0 },
     { k: 'top3', t: () => 'FINISH TOP 3 AGAINST RIVALS', ok: r => r.place >= 1 && r.place <= 3 },
     { k: 'drift800', t: () => 'SCORE 800 DRIFT POINTS IN ONE RACE', ok: r => r.drift >= 800, prog: r => r.drift, n: 800 },
-    { k: 'air3', t: () => 'GET 3 SECONDS OF AIR IN ONE RACE', ok: r => r.air >= 3, prog: r => Math.floor(r.air * 10) / 10, n: 3 },
+    { k: 'air3', t: () => 'GET 1 SECOND OF AIR IN ONE JUMP', ok: r => r.air >= 1, prog: r => Math.floor(r.air * 10) / 10, n: 1 },
     { k: 'storm', t: () => 'FINISH A RACE IN A STORM', ok: r => r.storm },
     { k: 'manual', t: () => 'FINISH A RACE WITH MANUAL GEARS', ok: r => r.manual },
     { k: 'silver', t: () => 'EARN A SILVER MEDAL OR BETTER', ok: r => r.medal >= 2 }
@@ -4504,6 +4600,7 @@ function frameDraw() {
   else if (st === 'pack') { drawPack(); if (G.touch) drawMenuBox(); }
   else if (st === 'missions') { drawMissions(); if (G.touch) drawMenuBox(); }
   else if (st === 'mods') { drawMods(); if (G.touch) drawMenuBox(); }
+  else if (st === 'coinshop') { drawCoinShop(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }

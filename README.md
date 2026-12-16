@@ -213,6 +213,18 @@ The whole pack is 6,500 coins. **CAR PACKS** on the title screen has a tab for e
 
 **Savanna Rally** is a tenth place: a dirt road through dry grassland with acacia trees, termite mounds, giraffes and zebras under a snow-capped mountain. Road cars lose grip on the dirt; rally cars don't. It's in Free Run, the weekly challenge and online rooms.
 
+## Tuner, Micro and Future packs
+
+| Pack | Cars | Price |
+|---|---|---|
+| Tuner | Nitro Hatch, Booster Van, Katana Drift, Kaze GT, Midnight R: wings, wide arches, neon underglow, liveries and big exhausts | 4,500 |
+| Micro | Bubble One, Trike, Kei Truck, Kei Box, Putt Putt (a golf cart): slow but narrow, so they slip past traffic that would stop a normal car | 1,800 |
+| Future | Nova Pod and Hoverjet (hover cars, no slowdown off the road), Prism Truck (armoured, shoves traffic), Pulse GT, Volt X (electric, 0-100 in 2.9 s) | 9,000 |
+
+The title-screen ad rotates between these three packs. The pack screen has a **BUY COINS** button that opens a **placeholder** coin shop: it shows example prices but takes no payment and asks for no card details. Real purchases would need an adult's account with a payment provider and a server.
+
+Jumps now use arcade gravity (falls about twice as fast, and faster on the way down than up); the Lunar Loop still floats a little.
+
 ## Mod shop
 
 GARAGE > MOD SHOP, for any car you own. Mods count in Free Run and Career only, so the daily race, the weekly challenge and online rooms stay fair.
