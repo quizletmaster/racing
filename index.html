@@ -268,7 +268,17 @@ const PACKS = [
   { id: 'micro', name: 'MICRO PACK', blurb: 'TINY CARS THAT SLIP THROUGH GAPS', cars: ['bubble', 'trike', 'keitruck', 'kaibox', 'cart'], price: 1800 },
   { id: 'future', name: 'FUTURE PACK', blurb: 'HOVER CARS AND ELECTRIC HYPERCARS', cars: ['nova', 'hoverjet', 'prism', 'pulse', 'volt'], price: 9000 }
 ];
-const AD_PACKS = ['tuner', 'micro', 'future'];       // the title-screen ad rotates through these
+const AD_PACKS = ['tuner', 'micro', 'future'];
+/* WORLD PACK: the expansion. These five places need it for Free Run, track building and hosting rooms.
+   Everyone still races them when the daily race, the weekly challenge, a career event or a friend's room lands there. */
+const EXP_THEMES = ['volcano', 'autumn', 'moon', 'park', 'savanna'], WORLD_PRICE = 5000;
+const isExp = i => EXP_THEMES.includes(THEMES[i].id);
+const themeOwned = i => !isExp(i) || SAVE.world || (SAVE.keepTh || []).includes(THEMES[i].id);
+function buyWorld() {
+  if (SAVE.world) { note('YOU OWN THE WORLD PACK'); return; }
+  if (SAVE.coins < WORLD_PRICE) { note('NEED ' + (WORLD_PRICE - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
+  SAVE.coins -= WORLD_PRICE; SAVE.world = true; saveGame(); G.achQ.push(['WORLD PACK UNLOCKED', 0, 'EXPANSION']); [660, 880, 990, 1320].forEach((f, k) => setTimeout(() => beep(f, 0.12, 0.1), k * 90));
+}       // the title-screen ad rotates through these
 const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417', '#c8a66a', '#b8321e', '#6b5a3a', '#2af0e8', '#ff2a9a', '#c8ccd4', '#7ae8b0', '#2a8a3a', '#f0e0c0'];
 const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA', 'SAFARI SAND', 'DESERT RED', 'MUD', 'NEON CYAN', 'HOT MAGENTA', 'CHROME', 'MINT', 'COURSE GREEN', 'CREAM'];
 
@@ -1099,7 +1109,8 @@ function buildTrack(key, themeIdx, trafficLv, opts) {
   const th = THEMES[themeIdx], rng = mulberry32(hashStr(key + '|' + th.id));
   const segs = [];
   let lastY = 0;
-  const rnd = (a, b) => a + rng() * (b - a), sgn = () => rng() < 0.5 ? -1 : 1;
+  let forceDir = 0;                                   // home-made tracks say which way each bend goes
+  const rnd = (a, b) => a + rng() * (b - a), sgn = () => { const r = rng() < 0.5 ? -1 : 1; return forceDir || r; };
   function add(curve, y) {
     const n = segs.length;
     segs.push({ index: n, curve, sprites: [], clip: 0,
@@ -1119,10 +1130,12 @@ function buildTrack(key, themeIdx, trafficLv, opts) {
   road(0, 40, 0, 0, 0);                             // start straight
   const pieces = Object.keys(th.layout), weights = pieces.map(k => th.layout[k]), wsum = weights.reduce((a, b) => a + b, 0);
   let prev = '';
-  while (segs.length < th.lapSegs - 110) {
+  let ci = 0;
+  while (opts.pieces ? ci < opts.pieces.length : segs.length < th.lapSegs - 110) {
     let r = rng() * wsum, kind = pieces[0];
     for (let i = 0; i < pieces.length; i++) { r -= weights[i]; if (r <= 0) { kind = pieces[i]; break; } }
-    if (kind === prev && kind !== 'straight' && rng() < 0.5) continue;
+    if (opts.pieces) [kind, forceDir] = opts.pieces[ci++];
+    else if (kind === prev && kind !== 'straight' && rng() < 0.5) continue;
     prev = kind;
     if (kind === 'straight') road(10, rnd(25, 60) | 0, 10, 0, lastY);
     else if (kind === 'sweep') road(25, rnd(30, 70) | 0, 25, sgn() * curveMag(false), lastY);
@@ -1850,6 +1863,8 @@ function gearbox(car, p, dt, thr) {
 }
 const RAMP_W = 0.78;                                      // ramps cover the middle of the road; the edges stay flat
 function rampAt(seg, t, x) { const r = seg.ramp; return r && Math.abs(x) < RAMP_W ? lerp(r.a, r.b, t) : 0; }
+/* slipstream from rivals (traffic is checked in the traffic loop) */
+function draftFrom(p, pz, L) { let t = 0; for (const r of G.rivals) { let dz = ((3.4 * SEG_L + r.d) % L + L) % L - pz; if (dz < -L / 2) dz += L; if (dz > 150 && dz < 1500 && Math.abs(p.x - r.x) < 0.3 && p.v > 15) t = Math.max(t, 1 - dz / 1700); } return t; }
 /* jumps: the car keeps its own height; when the road drops away faster than gravity can pull, it flies */
 function airStep(p, rh, slope, dt, th) {
   const gv = 9.81 * (th.space ? 0.8 : 1.75);                 // arcade gravity: up quick, down quicker (still floaty on the moon)
@@ -1876,6 +1891,7 @@ function driftStep(dt) {
 function bankDrift() { const pts = Math.round(G.driftCur); G.driftCur = 0; G.driftT = 0; if (pts < 30) return; G.drift += pts; G.driftFlash = 1.2; G.driftLast = pts; beep(660, 0.06, 0.08); setTimeout(() => beep(990, 0.1, 0.08), 60); }
 function drawAirDrift() {
   if (G.state !== 'race') return;
+  if ((player.draft || 0) > 0.35) { text(ctx, 'SLIPSTREAM', W / 2, 72, (G.clock * 6 | 0) % 2 ? '#9ad8ff' : '#ffffff', 1, 'center'); ctx.fillStyle = 'rgba(200,230,255,' + (0.35 * player.draft) + ')'; for (let k = 0; k < 10; k++) { const yy = 60 + ((k * 37 + G.clock * 300) % 70), xx = (k * 53) % W; ctx.fillRect(xx, yy, 1, 6); } }
   if (G.bashFlash > 0) text(ctx, G.bashMsg, W / 2, 92, (G.clock * 10 | 0) % 2 ? '#ff8a3a' : '#ffffff', 2, 'center');
   if (G.driftCur > 0) text(ctx, 'DRIFT ' + Math.round(G.driftCur) + (G.driftT > 2 ? ' X' + (1 + Math.min(2, G.driftT * 0.25)).toFixed(1) : ''), W / 2, 80, (G.clock * 8 | 0) % 2 ? '#ff8ad8' : '#ffffff', 1, 'center');
   else if (G.driftFlash > 0) text(ctx, '+' + G.driftLast + ' DRIFT', W / 2, 80, '#ff8ad8', 1, 'center');
@@ -1896,7 +1912,7 @@ function driveStep(dt, inp) {
   const zc = p.pos + PLAYER_Z, seg = tr.segs[Math.floor(zc / SEG_L) % tr.N];
   const flying = (p.air || 0) > 0.05;
   p.off = Math.abs(p.x) > 1.06 && !flying;
-  const surfGrip = th.grip * wxGrip() * (p.off ? th.offGrip : 1) * ((th.dirt || p.off) && car.dirt ? car.dirt : 1);
+  const surfGrip = (1 - 0.1 * (OPT.dmgSlow ? (p.dmg || 0) : 0)) * th.grip * wxGrip() * (p.off ? th.offGrip : 1) * ((th.dirt || p.off) && car.dirt ? car.dirt : 1);
   const avail = car.grip * surfGrip * g;
   // steering: slewed keyboard input, slower hands at speed (as in Midnight Metro)
   const tgt = inp.steer;
@@ -1909,11 +1925,12 @@ function driveStep(dt, inp) {
   const thr = inp.throttle, brk = inp.brake;
   p.throttle = thr; p.brake = brk;
   gearbox(car, p, dt, thr);
-  let Fd = flying ? 0 : engineForce(car, p.v, p.gear, thr);
+  const hurt = OPT.dmgSlow ? (p.dmg || 0) : 0;                              // a battered car loses power and grip (Settings > Damage)
+  let Fd = flying ? 0 : engineForce(car, p.v, p.gear, thr) * (1 - 0.3 * hurt);
   if (p.shiftT > 0) Fd *= 0.2;
   Fd = Math.min(Fd, avail * m * (car.launch || 0.62));     // rear-drive cars squat and put more down
   const Fb = flying ? 0 : Math.min(brk * car.brake * g * m, avail * m * 1.05);
-  const drag = 0.408 * car.drag * p.v * p.v;
+  const drag = 0.408 * car.drag * p.v * p.v * (1 - 0.35 * (p.draft || 0));      // slipstream: up to 35% less drag right behind a car
   const rr = 0.014 * m * g * (p.off ? th.offRR * car.off : 1);
   const eb = thr === 0 ? m * g * 0.045 * clamp(p.v / 8, 0, 1) : 0;
   const onRamp = seg.ramp && Math.abs(p.x) < RAMP_W, slope = (seg.p2.world.y - seg.p1.world.y + (onRamp ? seg.ramp.b - seg.ramp.a : 0)) / SEG_L;
@@ -1964,9 +1981,11 @@ function driveStep(dt, inp) {
   // rear-ending traffic
   const tt = trafficTime(), pz = (p.pos + PLAYER_Z) % tr.length;
   let hit = false;
+  let draftT = 0;
   for (const c of tr.traffic) {
     let dz = trafficZ(c, tt, tr.length) - pz;
     if (dz > tr.length / 2) dz -= tr.length; else if (dz < -tr.length / 2) dz += tr.length;
+    if (!c.crushed && dz > 150 && dz < 1500 && Math.abs(p.x - c.lane) < 0.3 && p.v > 15) draftT = Math.max(draftT, 1 - dz / 1700);
     const pd = c.pd; c.pd = dz;
     // near miss: we just went past it, closer than a normal lane change but without touching
     if (c.crushed) continue;
@@ -1994,6 +2013,10 @@ function driveStep(dt, inp) {
       p.x += (p.x >= c.lane ? 1 : -1) * 0.12;
     }
   }
+  if (G.rivals.length) draftT = Math.max(draftT, draftFrom(p, pz, tr.length));
+  p.draft = damp(p.draft || 0, draftT, draftT > (p.draft || 0) ? 1.5 : 4, dt);
+  if (!SIM && G.state === 'race' && p.draft > 0.5 && !G.draftSeen) { G.draftSeen = true; }
+  if (OPT.dmgSlow && (p.dmg || 0) > 0.55 && !SIM && G.state === 'race' && Math.random() < dt * 10 * p.dmg && p.carScreen) puff(p.carScreen.x + (Math.random() - 0.5) * 12, p.carScreen.y - 18, '#6a6a70', (Math.random() - 0.5) * 20, -30 - Math.random() * 20, 0.9, 3);   // engine smoke
   if (G.online && G.mode === 'room' && G.state === 'race' && !SIM) bumpPlayers(p, pz, tr, dt);
   if (G.rivals.length && G.state === 'race' && !SIM) bumpRivals(p, pz, tr, dt);
   if (p.shake > 0) p.shake = Math.max(0, p.shake - dt * 2.2);
@@ -2126,15 +2149,27 @@ function audioInit() {
     const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const mkNoise = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1; const gg = ac.createGain(); gg.gain.value = 0; s.connect(fl); fl.connect(gg); gg.connect(sfx); s.start(); return gg; };
-    Object.assign(AU, { ac, master, sfx, musicG, pulse, eg, o1, o2, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1) });
+    const o3 = ac.createOscillator(), e3 = ac.createGain(); o3.type = 'sine'; e3.gain.value = 0; o3.connect(e3); e3.connect(sfx); o3.start();   // turbo whistle / electric whine
+    Object.assign(AU, { ac, master, sfx, musicG, pulse, eg, o1, o2, o3, e3, lp, nb, skid: mkNoise('bandpass', 2600, 4), rumble: mkNoise('lowpass', 260, 1),
+      rain: mkNoise('highpass', 2800, 0.7), wind: mkNoise('bandpass', 420, 0.6), voice: null });
   } catch (e) { AU.ac = null; }
 }
 function audioUpdate() {
   if (!AU.ac) return;
   const t = AU.ac.currentTime, p = player, racing = G.state === 'race' || G.state === 'countdown' || G.state === 'finish' || (G.state === 'replay' && !G.rpPause);
-  const f = (48 + (p.rpm - IDLE) / (REDLINE - IDLE) * 150) * G.car.pitch;
-  AU.o1.frequency.setTargetAtTime(f, t, 0.03); AU.o2.frequency.setTargetAtTime(f * 0.5 + 1.5, t, 0.03);
-  AU.eg.gain.setTargetAtTime(racing ? 0.05 + 0.07 * p.throttle : 0, t, 0.05);
+  const V = engineVoice(G.car), rk = (p.rpm - IDLE) / (REDLINE - IDLE);
+  if (AU.voice !== V) {                                       // a new car: swap the engine's waveforms and tone
+    AU.voice = V;
+    if (V.w1 === 'pulse') AU.o1.setPeriodicWave(AU.pulse); else AU.o1.type = V.w1;
+    AU.o2.type = V.w2; AU.lp.frequency.setTargetAtTime(V.lp, t, 0.05);
+  }
+  const f = (V.base + rk * V.span) * G.car.pitch;
+  AU.o1.frequency.setTargetAtTime(f, t, 0.03); AU.o2.frequency.setTargetAtTime(f * V.r2 + 1.5, t, 0.03); AU.o3.frequency.setTargetAtTime(f * V.whineR, t, 0.05);
+  AU.eg.gain.setTargetAtTime(racing ? (0.05 + 0.07 * p.throttle) * V.vol * (1 - 0.35 * (OPT.dmgSlow ? p.dmg || 0 : 0) * (Math.random() < 0.3 ? 1 : 0)) : 0, t, 0.05);
+  AU.e3.gain.setTargetAtTime(racing ? V.whine * (0.4 + 0.6 * p.throttle) * clamp(rk * 1.3, 0, 1) : 0, t, 0.06);
+  const wx = G.weather, th = THEMES[G.theme], storm = wx === 2;
+  AU.rain.gain.setTargetAtTime(storm && th.id !== 'snow' && !th.space ? 0.05 : 0, t, 0.3);
+  AU.wind.gain.setTargetAtTime((racing ? clamp(p.v / 90, 0, 1) * 0.05 + (p.draft || 0) * 0.03 : 0) + (storm ? (th.id === 'snow' || th.id === 'volcano' ? 0.09 : 0.04) : 0) + (th.id === 'savanna' || th.id === 'desert' ? 0.012 : 0), t, 0.3);
   AU.skid.gain.setTargetAtTime(racing && !p.off ? p.slide * 0.18 : 0, t, 0.05);
   AU.rumble.gain.setTargetAtTime(racing && p.off ? clamp(p.v / 30, 0, 1) * 0.35 : 0, t, 0.05);
   AU.master.gain.setTargetAtTime(G.muted ? 0 : 0.5, t, 0.02);
@@ -2143,6 +2178,19 @@ function audioUpdate() {
   AU.musicG.gain.setTargetAtTime(mv, t, 0.15);
   musicTick();
 }
+/* engine voices: each kind of car sounds like itself */
+const VOICES = {
+  v8:       { w1: 'square',   w2: 'sawtooth', r2: 0.5,  base: 40, span: 130, lp: 900,  whine: 0,     whineR: 6, vol: 1.1 },
+  v12:      { w1: 'sawtooth', w2: 'square',   r2: 1.5,  base: 52, span: 190, lp: 2400, whine: 0,     whineR: 6, vol: 0.8 },
+  turbo:    { w1: 'square',   w2: 'square',   r2: 0.5,  base: 46, span: 150, lp: 1600, whine: 0.012, whineR: 7, vol: 1 },
+  electric: { w1: 'sine',     w2: 'triangle', r2: 1.5,  base: 120, span: 520, lp: 4000, whine: 0.02, whineR: 3, vol: 0.7 },
+  tiny:     { w1: 'pulse',    w2: 'square',   r2: 2,    base: 60, span: 190, lp: 1900, whine: 0,     whineR: 6, vol: 0.75 },
+  classic:  { w1: 'square',   w2: 'square',   r2: 0.5,  base: 48, span: 150, lp: 1400, whine: 0,     whineR: 6, vol: 1 }
+};
+const VOICE_OF = { hexfang: 'v12', sovereign: 'v12', filigree: 'v12', vela: 'v12', scarlet: 'turbo', ember: 'turbo', kaze: 'turbo', midnight: 'turbo', raider: 'turbo', sandlash: 'v8', ironhoof: 'v8',
+  brute: 'v8', ridge: 'v8', hauler: 'v8', serengeti: 'v8', boostvan: 'v8', katana: 'turbo', nitrohatch: 'tiny', gravel: 'turbo', pip: 'tiny', bubble: 'tiny', trike: 'tiny', keitruck: 'tiny', kaibox: 'tiny',
+  cart: 'electric', hoverjet: 'electric', volt: 'electric', prism: 'electric', pulse: 'electric', nova: 'electric' };
+const engineVoice = car => VOICES[car.voice || VOICE_OF[car.id] || 'classic'];
 function beep(freq, dur, vol, type) {
   if (!AU.ac || SIM) return;
   const ac = AU.ac, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -2208,7 +2256,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN' && G.state === 'board') askName();
   if (e.code === 'KeyX' && G.state === 'board') lbDeleteSel();
   if (e.code === 'KeyC' && (G.state === 'finish' || G.state === 'netres')) copyResult();
-  if (e.code === 'KeyV' && G.state === 'finish') startReplay();       // inside the key press, so the clipboard allows it
+  if (e.code === 'KeyV' && G.state === 'finish') startReplay();
+  if (e.code === 'KeyB' && G.state === 'free') buyWorld();
+  if (e.code === 'KeyT' && G.state === 'free') openEditor();       // inside the key press, so the clipboard allows it
   if (e.code === 'KeyR' && !G.online && (G.state === 'race' || G.state === 'finish' || G.state === 'countdown' || G.state === 'paused')) startRace();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -2262,7 +2312,7 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 
 /* ---------- game states ---------- */
 const OPT = (() => { let o = null; try { o = JSON.parse(load('dd.opt') || 'null'); } catch (e) { } o = o || {};
-  return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big, map: o.map !== false, mirror: o.mirror !== false, manual: !!o.manual }; })();
+  return { music: clamp(o.music ?? 7, 0, 10) | 0, sfx: clamp(o.sfx ?? 8, 0, 10) | 0, mph: !!o.mph, shake: o.shake !== false, vibe: o.vibe !== false, tips: o.tips !== false, big: !!o.big, map: o.map !== false, mirror: o.mirror !== false, manual: !!o.manual, dmgSlow: o.dmgSlow !== false }; })();
 function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
@@ -2281,12 +2331,13 @@ function today() {
   return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car, twist };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
-function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : G.mode === 'weekly' ? 'WEEK-' + weekly().id : 'FREE-' + G.freeCode; }
+function trackKey() { if (G.mode === 'free' && G.custom) return 'ED:' + G.custom; return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : G.mode === 'weekly' ? 'WEEK-' + weekly().id : 'FREE-' + G.freeCode; }
 /* what the coming race is: daily = fixed (normal traffic, clear, 2 laps); free = your menu picks; room = the host's */
 function raceCfg() {
   if (G.mode === 'room') return { theme: G.netCfg.theme, laps: G.netCfg.laps, traffic: G.netCfg.traffic, weather: G.netCfg.weather };
   if (G.mode === 'preview') return G.previewCfg;
   if (G.mode === 'career') { const e = CAREER[G.careerIdx]; return { theme: e.theme, laps: e.laps, traffic: e.traffic, weather: e.weather }; }
+  if (G.mode === 'free' && G.custom) { const d = decodeTrack(G.custom); return { theme: d.theme, laps: d.laps, traffic: G.freeTraffic, weather: weatherOpts(d.theme).includes(G.freeWeather) ? G.freeWeather : 0, pieces: d.pieces }; }
   if (G.mode === 'free') return { theme: G.freeTheme, laps: G.freeLaps, traffic: G.freeTraffic, weather: G.freeWeather };
   if (G.mode === 'weekly') { const w = weekly(); return { theme: w.theme, laps: w.laps, traffic: w.traffic, weather: w.weather }; }
   const t = today(), th = t.theme, tw = t.twist || '';
@@ -2296,7 +2347,7 @@ function cfgSuffix() { const c = raceCfg(); return c.traffic === 2 && c.weather 
 function loadTrack() {
   const cfg = raceCfg();
   G.theme = cfg.theme; G.laps = cfg.laps; G.weather = cfg.weather; G.trafficLv = cfg.traffic;
-  G.track = buildTrack(trackKey(), G.theme, cfg.traffic, { mirror: cfg.mirror, boost: cfg.boost });
+  G.track = buildTrack(trackKey(), G.theme, cfg.traffic, { mirror: cfg.mirror, boost: cfg.boost, pieces: cfg.pieces });
   G.trackDay = G.mode === 'daily' ? today().ymd : null;
   resetPlayer();
 }
@@ -2312,6 +2363,7 @@ function garageCar() { G.car = CARS[G.carIdx]; G.paint = readPaint(G.carIdx); G.
 function bestKey() { return 'dd.best.' + trackKey() + '.' + G.theme + cfgSuffix(); }
 function readBest() { try { return JSON.parse(load(bestKey()) || 'null'); } catch (e) { return null; } }
 function startRace() {
+  if (G.mode !== 'free') { G.testTrack = false; G.custom = null; }
   garageCar(); chooseRaceCar();
   loadTrack();
   G.rp = null; G.rpCam = G.rpCam || 0;
@@ -2370,6 +2422,9 @@ function update(dt) {
     driveStep(dt, autopilot());
   } else if (st === 'garage') {
     for (const n of nav) { if (G.state !== 'garage') break; garageNav(n); }
+    driveStep(dt, autopilot());
+  } else if (st === 'editor') {
+    for (const n of nav) { if (G.state !== 'editor') break; editorNav(n); }
     driveStep(dt, autopilot());
   } else if (st === 'coinshop') {
     for (const n of nav) { if (G.state !== 'coinshop') break; coinShopNav(n); }
@@ -2501,7 +2556,7 @@ function weekly() {
   const days = 7 - dow;
   return { id, theme, car, weather, traffic, laps: 3, left: days <= 1 ? nextTrackIn() : days + ' DAYS' };
 }
-function toTitle() { G.testCar = null; G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; G.rivals = []; garageCar(); loadTrack(); }
+function toTitle() { G.testCar = null; G.testTrack = false; G.custom = null; G.state = 'title'; G.mode = 'daily'; G.online = false; G.ghostTop = null; G.rivals = []; garageCar(); loadTrack(); }
 
 
 /* ---------- online rooms ----------
@@ -2744,7 +2799,7 @@ function lobbyUpdate(nav) {
     if (n === 'left' || n === 'right') {
       const d = n === 'left' ? -1 : 1;
       if (NET.row === 0) { const j = nextOwnedCar(G.carIdx, d); setCar(j, readPaint(j)); netPresence({ c: G.carIdx, p: G.paint, dc: readDecal(G.carIdx) }); }
-      else if (NET.row === 1) { NET.set.theme = (NET.set.theme + d + NT) % NT; if (!weatherOpts(NET.set.theme).includes(NET.set.weather)) NET.set.weather = 0; }
+      else if (NET.row === 1) { { let t = NET.set.theme; for (let k = 0; k < NT; k++) { t = (t + d + NT) % NT; if (themeOwned(t)) break; } NET.set.theme = t; } if (!weatherOpts(NET.set.theme).includes(NET.set.weather)) NET.set.weather = 0; }
       else if (NET.row === 4) NET.set.traffic = clamp(NET.set.traffic + d, 0, 3);
       else if (NET.row === 5) { const o = weatherOpts(NET.set.theme); NET.set.weather = o[(o.indexOf(NET.set.weather) + d + o.length) % o.length]; }
       else if (NET.row === 2) NET.set.laps = clamp(NET.set.laps + d, 1, 5);
@@ -3197,6 +3252,8 @@ function loadSave() {
     career: (s.career && typeof s.career === 'object') ? s.career : {},
     ach: (s.ach && typeof s.ach === 'object') ? s.ach : {},
     mis: (s.mis && typeof s.mis === 'object' && Array.isArray(s.mis.list)) ? s.mis : null,
+    world: !!s.world, keepTh: Array.isArray(s.keepTh) ? s.keepTh.filter(x => typeof x === 'string').slice(0, 8)                 // places raced before the expansion existed stay yours
+      : Object.keys((s.st && s.st.themes) || {}).filter(id => ['volcano', 'autumn', 'moon', 'park', 'savanna'].includes(id)),
     season: (s.season && typeof s.season === 'object') ? s.season : null, seasonPast: Array.isArray(s.seasonPast) ? s.seasonPast.slice(-12) : [], st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0, crush: 0, bash: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
   };
   out.tune = {};
@@ -3326,7 +3383,7 @@ function pruneSave() {
 }
 function awardCoins() {
   const items = [], add = (l, n) => { if (n > 0) items.push([l, n]); };
-  if (G.testCar != null) { G.earnItems = []; G.earned = 0; G.raceBadge = 0; return; }       // test drives don't pay
+  if (G.testCar != null || G.testTrack || G.custom) { G.earnItems = []; G.earned = 0; G.raceBadge = 0; return; }       // test drives and home-made tracks don't pay
   if (G.careerResult && G.careerResult.first) add('CAREER', G.careerResult.reward);
   if (G.mode === 'weekly') { const id = weekly().id; if (!SAVE.paid['wk.' + id]) { SAVE.paid['wk.' + id] = 1; add('WEEKLY', 40); } if (G.weekFirstWin) { SAVE.paid['wkw.' + id] = 1; add('WEEKLY WIN', 150); } }
   if (G.rivals.length && !G.online) add(ordinal(G.place).toUpperCase() + ' PLACE', Math.round(([0, 40, 25, 15][G.place] || 5) * (G.mode === 'free' ? 0.5 : 1)));
@@ -3472,7 +3529,9 @@ function freeNav(n) {
     else if (G.fRow === 4) G.freeCode = randCode();
     beep(520, 0.04, 0.08); freeChanged();
   }
-  if (n === 'ok') { if (G.fRow === 4) askCode(); else startRace(); }
+  if (n === 'ok') { if (G.fRow === 4) askCode(); else { G.testTrack = !themeOwned(G.freeTheme); G.custom = null; startRace(); } }
+  if (n === 'buy') { buyWorld(); }
+  if (n === 'editor') openEditor();
   if (n === 'back') { G.state = 'title'; G.mode = 'daily'; loadTrack(); }
 }
 function askCode() {
@@ -3483,6 +3542,7 @@ function freeKeyFor(i) {
   const sfx = G.freeTraffic === 2 && w === 0 && G.freeLaps === THEMES[i].laps ? '' : '.t' + G.freeTraffic + 'w' + w + 'l' + G.freeLaps;
   return 'FREE-' + G.freeCode + '.' + i + sfx;
 }
+function lockIcon(x, y) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x + 1, y, 6, 1); ctx.fillRect(x, y + 1, 1, 4); ctx.fillRect(x + 7, y + 1, 1, 4); ctx.fillRect(x - 1, y + 5, 10, 8); ctx.fillStyle = '#1a0c24'; ctx.fillRect(x + 3, y + 7, 2, 4); }
 function wxOverlay(x, y, w, h, wx, th) {
   if (wx === 1 && THEMES[th].id !== 'city') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#383a78'; ctx.fillRect(x, y, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#e8e8ff'; for (let k = 0; k < 6; k++) ctx.fillRect(x + 5 + k * 9, y + 2 + (k * 5) % 9, 1, 1); }
   if (wx === 2) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#8c92ac'; ctx.fillRect(x, y, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(200,210,240,0.7)'; for (let k = 0; k < 14; k++) ctx.fillRect(x + (k * 13) % w, y + (k * 7) % (h - 3), 1, 3); }
@@ -3508,9 +3568,16 @@ function drawFree() {
     text(ctx, best ? fmtTime(best.time) : '--:--.--', x + 29, y + 51, best ? '#7affa8' : '#6a6a88', 1, 'center', null);
     const m = SAVE.medals[k] | 0;
     text(ctx, m ? MEDAL_NAMES[m] : 'NO MEDAL', x + 29, y + 59, m ? MEDAL_COL[m] : '#6a6a88', 1, 'center', null);
+    if (!themeOwned(i)) { ctx.fillStyle = 'rgba(8,6,18,0.55)'; ctx.fillRect(x + 1, y + 1, 56, 32); lockIcon(x + 25, y + 10); text(ctx, 'WORLD PACK', x + 29, y + 26, '#ffd23a', 1, 'center', null); }
     G.hits.push({ x, y, w: 58, h: 66, fn: () => { if (G.freeTheme === i && G.fRow === 0) startRace(); else { G.fRow = 0; if (G.freeTheme !== i) { G.freeTheme = i; if (!weatherOpts(i).includes(G.freeWeather)) G.freeWeather = 0; freeChanged(); } } } });
   }
-  text(ctx, THEMES[G.freeTheme].blurb, W / 2, 91, '#9ad8ff', 1, 'center');
+  if (!themeOwned(G.freeTheme)) {
+    text(ctx, 'WORLD PACK TRACK: RACE IT AS A FREE TEST DRIVE (NO COINS)', W / 2, 91, '#ffd23a', 1, 'center', null);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(W - 86, 2, 82, 10); text(ctx, 'BUY WORLD ' + WORLD_PRICE, W - 45, 4, '#1a0c24', 1, 'center', null);
+    G.hits.push({ x: W - 86, y: 2, w: 82, h: 10, fn: buyWorld });
+  } else text(ctx, THEMES[G.freeTheme].blurb, W / 2, 91, '#9ad8ff', 1, 'center');
+  ctx.fillStyle = '#ff8ad8'; ctx.fillRect(4, 147 - 1 + 21, 64, 10); text(ctx, G.touch ? 'BUILD A TRACK' : 'T: BUILD TRACK', 36, 169, '#1a0c24', 1, 'center', null);
+  G.hits.push({ x: 4, y: 167, w: 64, h: 10, fn: openEditor });
   const rows = [null, ['LAPS', String(G.freeLaps)], ['TRAFFIC', TRAFFIC_NAMES[G.freeTraffic]], ['WEATHER', weatherName(G.freeTheme, G.freeWeather)], ['TRACK CODE', G.freeCode], ['RIVALS', RIVAL_OPTS[G.freeRivals][2]]];
   for (let r = 1; r < 6; r++) {
     const y = 100 + (r - 1) * 9, sel = G.fRow === r;
@@ -3792,8 +3859,8 @@ function drawBoard() {
 
 
 /* ---------- settings ---------- */
-const SET_ROWS = ['MUSIC', 'SOUND FX', 'SPEED IN', 'SCREEN SHAKE', 'VIBRATION', 'FIRST-RACE TIPS', 'BIG TOUCH BUTTONS', 'MINIMAP', 'MIRROR', 'GEARS', 'RACER NAME', 'RESET PROGRESS'];
-const S_NAME = 10, S_RESET = 11;
+const SET_ROWS = ['MUSIC', 'SOUND FX', 'SPEED IN', 'SCREEN SHAKE', 'VIBRATION', 'FIRST-RACE TIPS', 'BIG TOUCH BUTTONS', 'MINIMAP', 'MIRROR', 'GEARS', 'DAMAGE', 'RACER NAME', 'RESET PROGRESS'];
+const S_NAME = 11, S_RESET = 12;
 function openSettings() { G.state = 'settings'; G.sRow = 0; G.resetN = 0; }
 function applyOpt() { saveOpt(); const t = document.getElementById('touch'); if (t) { t.classList.toggle('big', OPT.big); t.classList.toggle('manual', !!OPT.manual); } }
 function settingsNav(n) {
@@ -3812,6 +3879,7 @@ function settingsNav(n) {
     else if (r === 7) OPT.map = !OPT.map;
     else if (r === 8) OPT.mirror = !OPT.mirror;
     else if (r === 9) OPT.manual = !OPT.manual;
+    else if (r === 10) OPT.dmgSlow = !OPT.dmgSlow;
     applyOpt(); beep(520, 0.04, 0.08);
   }
   if (n === 'ok') {
@@ -3830,16 +3898,16 @@ function resetProgress() {
 function drawSettings() {
   ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'SETTINGS', W / 2, 6, '#ffd23a', 2, 'center');
-  const val = [null, null, OPT.mph ? 'MPH' : 'KM/H', OPT.shake ? 'ON' : 'OFF', OPT.vibe ? 'ON' : 'OFF', OPT.tips ? (load('dd.tut') ? 'ON' : 'ON (NEXT RACE)') : 'OFF', OPT.big ? 'ON' : 'OFF', OPT.map ? 'ON' : 'OFF', OPT.mirror ? 'ON' : 'OFF', OPT.manual ? 'MANUAL' : 'AUTO', G.name, G.resetN ? 'PRESS ' + (3 - G.resetN) + ' MORE TIMES' : 'PRESS ENTER 3 TIMES'];
+  const val = [null, null, OPT.mph ? 'MPH' : 'KM/H', OPT.shake ? 'ON' : 'OFF', OPT.vibe ? 'ON' : 'OFF', OPT.tips ? (load('dd.tut') ? 'ON' : 'ON (NEXT RACE)') : 'OFF', OPT.big ? 'ON' : 'OFF', OPT.map ? 'ON' : 'OFF', OPT.mirror ? 'ON' : 'OFF', OPT.manual ? 'MANUAL' : 'AUTO', OPT.dmgSlow ? 'SLOWS YOU' : 'LOOKS ONLY', G.name, G.resetN ? 'PRESS ' + (3 - G.resetN) + ' MORE TIMES' : 'PRESS ENTER 3 TIMES'];
   SET_ROWS.forEach((lb, i) => {
-    const y = 24 + i * 10, sel = G.sRow === i;
-    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(40, y - 2, 240, 10); }
+    const y = 23 + i * 9, sel = G.sRow === i;
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(40, y - 2, 240, 9); }
     text(ctx, lb, 48, y, i === S_RESET ? '#ff8a7a' : '#9aa0c0', 1);
     if (i < 2) { const v = i ? OPT.sfx : OPT.music; for (let k = 0; k < 10; k++) { ctx.fillStyle = k < v ? '#ffd23a' : 'rgba(255,255,255,0.16)'; ctx.fillRect(196 + k * 8, y, 6, 5); } }
     else text(ctx, (sel && i < S_NAME ? '< ' : '') + val[i] + (sel && i < S_NAME ? ' >' : ''), 272, y, i === S_RESET && G.resetN ? '#ff6a5a' : '#ffffff', 1, 'right');
-    G.hits.push({ x: 40, y: y - 2, w: 240, h: 10, fn: () => { if (G.sRow === i) settingsNav(i < 2 ? 'right' : 'ok'); else { G.sRow = i; G.resetN = 0; } } });
+    G.hits.push({ x: 40, y: y - 2, w: 240, h: 9, fn: () => { if (G.sRow === i) settingsNav(i < 2 ? 'right' : 'ok'); else { G.sRow = i; G.resetN = 0; } } });
   });
-  const hint = G.sRow === 9 ? (G.touch ? 'MANUAL: + AND - BUTTONS CHANGE GEAR' : 'MANUAL: E OR LEFT SHIFT UP, Q OR LEFT CTRL DOWN') : G.sRow === S_RESET ? 'CLEARS COINS, CARS, BEST TIMES AND MEDALS ON THIS DEVICE' : G.sRow === 4 ? 'BUZZES YOUR PHONE ON CRASHES, WHERE THE BROWSER ALLOWS IT' : G.sRow === 5 ? 'SHOWS SHORT TIPS DURING YOUR NEXT RACE' : (G.touch ? 'BRAKE: NEXT ROW   <>: CHANGE   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ESC: BACK');
+  const hint = G.sRow === 10 ? 'SLOWS YOU: A BATTERED CAR LOSES POWER AND GRIP AND SMOKES' : G.sRow === 9 ? (G.touch ? 'MANUAL: + AND - BUTTONS CHANGE GEAR' : 'MANUAL: E OR LEFT SHIFT UP, Q OR LEFT CTRL DOWN') : G.sRow === S_RESET ? 'CLEARS COINS, CARS, BEST TIMES AND MEDALS ON THIS DEVICE' : G.sRow === 4 ? 'BUZZES YOUR PHONE ON CRASHES, WHERE THE BROWSER ALLOWS IT' : G.sRow === 5 ? 'SHOWS SHORT TIPS DURING YOUR NEXT RACE' : (G.touch ? 'BRAKE: NEXT ROW   <>: CHANGE   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ESC: BACK');
   text(ctx, hint, W / 2, 148, '#c8c8e8', 1, 'center');
   text(ctx, 'DAILY DASH   ' + (window.claude ? 'CLAUDE VERSION' : 'WEB VERSION'), W / 2, 164, '#5a5a78', 1, 'center');
 }
@@ -3981,7 +4049,7 @@ function drawRivalResults() {
   text(ctx, (G.touch ? 'GAS' : 'ENTER') + ': RETRY   ' + (G.touch ? 'MENU' : 'ESC') + ': ' + (G.mode === 'career' ? 'CAREER' : 'MENU'), W / 2, 141, '#ffffff', 1, 'center');
   text(ctx, G.car.name + '  ' + THEMES[G.theme].name, W / 2, 153, '#7a80a0', 1, 'center');
 }
-function exitRace() { if (G.mode === 'career') openCareer(); else if (G.testCar != null) openPack(); else toTitle(); }
+function exitRace() { if (G.mode === 'free' && G.custom) { openEditor(); return; } if (G.mode === 'career') openCareer(); else if (G.testCar != null) openPack(); else toTitle(); }
 
 /* ---------- career: three cups of four events; finish a cup's goals to open the next ---------- */
 const CUPS = ['ROOKIE CUP', 'PRO CUP', 'LEGEND CUP'];
@@ -4496,6 +4564,83 @@ function drawReplayButton(y) {
   G.hits.push({ x: b.x, y: b.y, w: b.w, h: b.h, fn: startReplay });
 }
 
+
+/* ---------- track editor: build a lap from pieces, race it, share it as a code ----------
+   code = 'E' + place (base 36) + laps + one letter per piece. The same code builds the same track on any device. */
+const ED_PIECES = { S: ['straight', 0, 'STRAIGHT', 'ST'], C: ['sweep', -1, 'CURVE LEFT', 'CL'], D: ['sweep', 1, 'CURVE RIGHT', 'CR'], H: ['sharp', -1, 'SHARP LEFT', 'SL'], J: ['sharp', 1, 'SHARP RIGHT', 'SR'],
+  B: ['sbend', -1, 'S-BEND LEFT', 'BL'], N: ['sbend', 1, 'S-BEND RIGHT', 'BR'], U: ['hill', 1, 'HILL UP', 'UP'], W: ['hill', -1, 'HILL DOWN', 'DN'], X: ['chicane', 1, 'CHICANE', 'CH'], Q: ['ramp', 0, 'JUMP RAMP', 'JP'] };
+const ED_KEYS = Object.keys(ED_PIECES), ED_MAX = 60;
+function decodeTrack(code) {
+  const m = /^E([0-9A-Z])([1-5])([SCDHJBNUWXQ]{4,60})$/.exec(String(code || '').toUpperCase());
+  if (!m) return null;
+  const theme = parseInt(m[1], 36); if (!(theme < NT)) return null;
+  return { theme, laps: +m[2], pieces: m[3].split('').map(k => [ED_PIECES[k][0], ED_PIECES[k][1]]), keys: m[3].split('') };
+}
+const edCode = () => 'E' + G.ed.theme.toString(36).toUpperCase() + G.ed.laps + G.ed.p.join('');
+function openEditor() {
+  if (!G.ed) { let e = null; try { e = JSON.parse(load('dd.ed') || 'null'); } catch (er) { } const d = e && decodeTrack(e.code); G.ed = d ? { theme: themeOwned(d.theme) ? d.theme : 0, laps: d.laps, p: d.keys } : { theme: 0, laps: 2, p: 'SCSDUWSHSJSQS'.split('') }; G.ed.cur = 0; G.ed.row = 2; }
+  G.state = 'editor'; G.mode = 'free'; G.custom = null; G.testTrack = false; G.rivals = []; edChanged();
+}
+function edChanged() { const code = edCode(), d = decodeTrack(code); G.edTrack = buildTrack('ED:' + code, d.theme, 0, { pieces: d.pieces }); G.edShow = null; store('dd.ed', JSON.stringify({ code })); }
+function editorNav(n) {
+  const E = G.ed, rows = 10;
+  if (n === 'up') E.row = (E.row + rows - 1) % rows;
+  if (n === 'down') E.row = (E.row + 1) % rows;
+  if (n === 'left' || n === 'right') {
+    const d = n === 'left' ? -1 : 1;
+    if (E.row === 0) { let t = E.theme; for (let k = 0; k < NT; k++) { t = (t + d + NT) % NT; if (themeOwned(t)) break; } E.theme = t; edChanged(); }
+    else if (E.row === 1) { E.laps = clamp(E.laps + d, 1, 5); edChanged(); }
+    else if (E.row === 2) E.cur = clamp(E.cur + d, 0, E.p.length - 1);
+    else if (E.row === 3) { E.p[E.cur] = ED_KEYS[(ED_KEYS.indexOf(E.p[E.cur]) + d + ED_KEYS.length) % ED_KEYS.length]; edChanged(); }
+    beep(520, 0.03, 0.06);
+  }
+  if (n === 'ok') {
+    if (E.row <= 2 || E.row === 4) { if (E.p.length >= ED_MAX) { note('60 PIECES IS THE MOST'); return; } E.p.splice(E.cur + 1, 0, E.p[E.cur]); E.cur++; edChanged(); beep(660, 0.04, 0.08); }
+    else if (E.row === 5) { if (E.p.length <= 4) { note('A TRACK NEEDS 4 PIECES'); return; } E.p.splice(E.cur, 1); E.cur = Math.min(E.cur, E.p.length - 1); edChanged(); beep(300, 0.05, 0.08); }
+    else if (E.row === 6) { G.custom = edCode(); G.mode = 'free'; startRace(); }
+    else if (E.row === 7) { const c = edCode(); G.edShow = c; try { navigator.clipboard.writeText(c); note('CODE COPIED'); } catch (e) { note('WRITE THE CODE DOWN'); } }
+    else if (E.row === 8) askText({ title: 'LOAD A TRACK', label: 'TYPE OR PASTE A TRACK CODE. IT STARTS WITH E.', value: '', max: 64 }, v => {
+      const d = decodeTrack(v); if (!d) { note('THAT IS NOT A TRACK CODE'); beep(160, 0.15, 0.1); return; }
+      Object.assign(G.ed, { theme: d.theme, laps: d.laps, p: d.keys, cur: 0 }); edChanged(); note(themeOwned(d.theme) ? 'TRACK LOADED' : 'LOADED. THAT PLACE NEEDS THE WORLD PACK');
+    });
+    else if (E.row === 9) { E.p = ['S', 'S', 'S', 'S']; E.cur = 0; edChanged(); }
+  }
+  if (n === 'back') { G.ed.row = 2; G.state = 'free'; G.custom = null; loadTrack(); }
+}
+function drawEditor() {
+  const E = G.ed, th = THEMES[E.theme];
+  ctx.fillStyle = 'rgba(8,6,18,0.9)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'TRACK EDITOR', 6, 4, '#ffd23a', 2);
+  text(ctx, E.p.length + '/' + ED_MAX + ' PIECES', 314, 8, '#9aa0c0', 1, 'right');
+  // the piece strip
+  const first = clamp(E.cur - 6, 0, Math.max(0, E.p.length - 14));
+  for (let j = 0; j < 14 && first + j < E.p.length; j++) {
+    const i = first + j, x = 6 + j * 22, y = 20, sel = i === E.cur, k = E.p[i], col = 'CDHJBN'.includes(k) ? '#9ad8ff' : 'UW'.includes(k) ? '#7affa8' : k === 'Q' ? '#ff8ad8' : k === 'X' ? '#ffb040' : '#c8c8e8';
+    ctx.fillStyle = sel ? '#ffd23a' : '#2a2440'; ctx.fillRect(x - 1, y - 1, 21, 14); ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(x, y, 19, 12);
+    text(ctx, ED_PIECES[k][3], x + 10, y + 4, col, 1, 'center', null);
+    G.hits.push({ x, y, w: 19, h: 12, fn: () => { E.cur = i; E.row = 3; } });
+  }
+  if (first > 0) text(ctx, '<', 1, 24, '#ffd23a', 1); if (first + 14 < E.p.length) text(ctx, '>', 314, 24, '#ffd23a', 1);
+  // the options
+  const rows = [['PLACE', th.name], ['LAPS', String(E.laps)], ['PIECE', (E.cur + 1) + ' OF ' + E.p.length], ['TYPE', ED_PIECES[E.p[E.cur]][2]], ['ADD PIECE', ''], ['DELETE PIECE', ''], ['TEST DRIVE', ''], ['SHARE CODE', ''], ['LOAD A CODE', ''], ['CLEAR', '']];
+  rows.forEach(([k, v], i) => {
+    const y = 42 + i * 11, sel = E.row === i, act = i >= 4;
+    if (sel) { ctx.fillStyle = 'rgba(255,210,58,0.22)'; ctx.fillRect(4, y - 2, 160, 10); }
+    text(ctx, k, 8, y, act ? (i === 6 ? '#7affa8' : i === 9 ? '#ff8a7a' : '#ffd23a') : '#9aa0c0', 1);
+    if (v) text(ctx, (sel && i < 4 ? '< ' : '') + v + (sel && i < 4 ? ' >' : ''), 160, y, '#ffffff', 1, 'right', null);
+    G.hits.push({ x: 4, y: y - 2, w: 160, h: 10, fn: () => { if (E.row === i) editorNav(i < 4 ? 'right' : 'ok'); else E.row = i; } });
+  });
+  // the map of the lap
+  panel(172, 38, 140, 112, 0.6);
+  const tr = G.edTrack, sh = trackShape(tr), k2 = 2.4;
+  ctx.fillStyle = '#c8c8e0'; for (let i = 0; i < sh.length; i += 2) ctx.fillRect(194 + Math.round(sh[i][0] * k2), 42 + Math.round(sh[i][1] * k2), 2, 2);
+  ctx.fillStyle = '#ffd23a'; ctx.fillRect(193 + Math.round(sh[3][0] * k2), 41 + Math.round(sh[3][1] * k2), 4, 4);
+  text(ctx, (tr.length / UNITS_PER_M / 1000).toFixed(1) + ' KM A LAP', 242, 141, '#9aa0c0', 1, 'center');
+  if (G.edShow) { panel(4, 152, 312, 12, 0.9); text(ctx, G.edShow, W / 2, 155, '#7affa8', 1, 'center', null); }
+  else text(ctx, E.row === 3 ? '<>: CHANGE THIS PIECE' : E.row === 2 ? '<>: MOVE ALONG THE TRACK   ENTER: COPY THE PIECE' : 'HOME-MADE TRACKS ARE FOR FUN: NO COINS', W / 2, 155, '#c8c8e8', 1, 'center', null);
+  text(ctx, G.touch ? 'TAP A PIECE OR A ROW   MENU: BACK' : 'UP/DN: ROW   <>: CHANGE   ENTER: DO IT   ESC: BACK', W / 2, 168, '#6a6a88', 1, 'center', null);
+}
+
 /* ---------- screens ---------- */
 function drawLogo(cx, y, sc) {
   const s = 'DAILY DASH', x = Math.round(cx - textW(s, sc) / 2);
@@ -4601,6 +4746,7 @@ function frameDraw() {
   else if (st === 'missions') { drawMissions(); if (G.touch) drawMenuBox(); }
   else if (st === 'mods') { drawMods(); if (G.touch) drawMenuBox(); }
   else if (st === 'coinshop') { drawCoinShop(); if (G.touch) drawMenuBox(); }
+  else if (st === 'editor') { drawEditor(); if (G.touch) drawMenuBox(); }
   else if (st === 'countdown') { drawHUD(); drawCountdown(); }
   else if (st === 'race') { drawHUD(); if (G.goFlash > 0) text(ctx, 'GO!', W / 2, 54, '#7affa8', 8, 'center', '#1a0c24'); }
   else if (st === 'finish') { drawHUD(); drawFinish(); }
@@ -4666,7 +4812,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 /* test hooks: window.DD.sim(seconds) runs the game without drawing */
-window.DD = { PARTS, TUNES, MIS_POOL, RANKS, TWISTS, PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
+window.DD = { EXP_THEMES, ED_PIECES, PARTS, TUNES, MIS_POOL, RANKS, TWISTS, PACKS, ACH, weekly, CAREER, DEBRIS, OPT, impact, LB, PAD, G, player, THEMES, CARS, buildTrack, carStats, parTime, medalTimes, effCar, MUS, SONGS, composeSong, shareText, worldCars, sim(sec) { for (let t = 0; t < sec; t += STEP) update(STEP); frameDraw(); }, draw: frameDraw };
 boot();
 </script>
 </body>

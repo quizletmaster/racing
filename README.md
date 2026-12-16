@@ -213,6 +213,20 @@ The whole pack is 6,500 coins. **CAR PACKS** on the title screen has a tab for e
 
 **Savanna Rally** is a tenth place: a dirt road through dry grassland with acacia trees, termite mounds, giraffes and zebras under a snow-capped mountain. Road cars lose grip on the dirt; rally cars don't. It's in Free Run, the weekly challenge and online rooms.
 
+## World Pack (expansion)
+
+Volcano Ridge, Maple Hollow, Lunar Loop, Jump Park and Savanna Rally are the **World Pack**, 5,000 coins (B in Free Run, or the BUY WORLD button). Without it you can still race those places when the daily race, the weekly challenge, a career event or a friend's room lands there, and Free Run lets you take them for a free test drive with no coins. Places you had already raced before the expansion existed stay yours. Owning the pack lets you pick them in Free Run, in the track editor and as a room host.
+
+## Track editor
+
+Free Run > T (or BUILD A TRACK). Build a lap from up to 60 pieces: straight, curve left/right, sharp left/right, S-bend, hill up/down, chicane and jump ramp. Pick the place and laps, see the lap drawn as a map, test drive it, and share it as a code such as `E02SCSDUWSHSJSQS` (place, laps, then one letter per piece). Anyone can load the code and get the exact same track. Home-made tracks are for fun and pay no coins.
+
+## Slipstream, damage and sound
+
+- **Slipstream:** tuck in behind a car or rival (within about 15 m, same lane) and drag drops by up to 35%; SLIPSTREAM shows with wind streaks.
+- **Damage slows you:** a battered car loses up to 30% power and 10% grip and smokes. Settings > Damage > Looks only turns this off.
+- **Engine voices:** V8 rumble, V12 wail, turbo whistle, electric whine and buzzy micro engines, by car. Rain hiss in storms, wind that grows with speed and in blizzards and ash storms.
+
 ## Tuner, Micro and Future packs
 
 | Pack | Cars | Price |
