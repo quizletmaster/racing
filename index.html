@@ -234,12 +234,22 @@ const CARS = [
   { id: 'filigree',  name: 'FILIGREE V12',  style: 'jewel',    paint: 14, mass: 1280, torque: 500, final: 3.30, grip: 1.22, launch: 0.66, drag: 0.76, brake: 1.20, steer: 1.08, off: 1.70, hitKeep: 0.26, pitch: 0.80, pack: 'super', trait: 'LIGHTEST. REAR DRIVE. BEST WITH MANUAL GEARS' },
   { id: 'ember',     name: 'EMBER LONGTAIL', style: 'longtail', paint: 15, mass: 1400, torque: 600, final: 3.25, grip: 1.20, launch: 0.70, drag: 0.72, brake: 1.25, steer: 1.06, off: 1.70, hitKeep: 0.28, pitch: 1.18, pack: 'super', trait: 'REAR DRIVE AND TAIL-HAPPY. BORN TO DRIFT' }
 ];
+CARS.push(
+  /* RALLY PACK: five rugged machines. bash = how hard they shove traffic aside and how little speed they lose;
+     dirt = extra grip on dirt roads; crush = drives right over traffic, monster-truck style */
+  { id: 'gravel',    name: 'GRAVEL GHOST',  style: 'rallyhatch', paint: 5,  mass: 1230, torque: 430, final: 4.60, grip: 1.08, launch: 0.80, drag: 0.95, brake: 1.10, steer: 1.16, off: 0.35, hitKeep: 0.45, bash: 0.30, dirt: 1.30, pitch: 1.30, pack: 'rally', trait: 'NIMBLE RALLY HATCH. FLIES ON GRAVEL' },
+  { id: 'serengeti', name: 'SERENGETI 4X4', style: 'safari',     paint: 16, mass: 2200, torque: 600, final: 4.40, grip: 0.96, launch: 0.72, drag: 1.30, brake: 0.95, steer: 0.92, off: 0.25, hitKeep: 0.75, bash: 0.60, dirt: 1.25, pitch: 0.75, pack: 'rally', trait: 'SAFARI WAGON. SHOVES CARS OUT OF THE WAY' },
+  { id: 'raider',    name: 'DUNE RAIDER',   style: 'raid',       paint: 17, mass: 2000, torque: 720, final: 4.10, grip: 1.00, launch: 0.75, drag: 1.15, brake: 1.00, steer: 0.96, off: 0.20, hitKeep: 0.80, bash: 0.70, dirt: 1.32, pitch: 0.88, pack: 'rally', trait: 'DESERT RALLY RAIDER. FAST ON ANY GROUND' },
+  { id: 'sandlash',  name: 'SANDLASH',      style: 'trophy',     paint: 7,  mass: 2300, torque: 860, final: 4.00, grip: 0.98, launch: 0.72, drag: 1.12, brake: 0.95, steer: 0.95, off: 0.18, hitKeep: 0.82, bash: 0.75, dirt: 1.30, pitch: 0.70, pack: 'rally', trait: 'TROPHY TRUCK. LONG LEGS. BIG JUMPS' },
+  { id: 'ironhoof',  name: 'IRONHOOF',      style: 'monster',    paint: 8,  mass: 4500, torque: 1600, final: 4.60, grip: 0.92, launch: 0.72, drag: 1.60, brake: 0.85, steer: 0.86, off: 0.12, hitKeep: 0.95, bash: 1.00, crush: true, dirt: 1.20, pitch: 0.60, pack: 'rally', trait: 'MONSTER TRUCK. DRIVES RIGHT OVER CARS' }
+);
 const BASE_CARS = 6;        // the daily and weekly car picks stay on the original six
 const PACKS = [
-  { id: 'super', name: 'SUPERCAR PACK', blurb: '5 HYPERCARS. TEST DRIVE THEM FREE', cars: ['filigree', 'scarlet', 'ember', 'hexfang', 'sovereign'], price: 7000 }
+  { id: 'super', name: 'SUPERCAR PACK', blurb: '5 HYPERCARS. TEST DRIVE THEM FREE', cars: ['filigree', 'scarlet', 'ember', 'hexfang', 'sovereign'], price: 7000 },
+  { id: 'rally', name: 'RALLY PACK', blurb: 'RUGGED 4X4S THAT SHOVE TRAFFIC', cars: ['gravel', 'serengeti', 'raider', 'sandlash', 'ironhoof'], price: 6500 }
 ];
-const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417'];
-const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA'];
+const PAINTS = ['#d82a2a', '#2a62d8', '#28a84a', '#2e9a62', '#f07a18', '#e8e8f0', '#2a2a34', '#f0c020', '#8a3ac8', '#18aab0', '#f05aa0', '#7bc924', '#2e6fd8', '#d40000', '#c9a45c', '#ff7417', '#c8a66a', '#b8321e', '#6b5a3a'];
+const PAINT_NAMES = ['RED', 'BLUE', 'GREEN', 'FOREST', 'ORANGE', 'WHITE', 'BLACK', 'YELLOW', 'PURPLE', 'TEAL', 'PINK', 'ACID LIME', 'ROYAL BLUE', 'RACING RED', 'CHAMPAGNE', 'PAPAYA', 'SAFARI SAND', 'DESERT RED', 'MUD'];
 
 /* ---------- 3. pixel car sprites ----------
    Rear views drawn from real proportions (metres) at 32 px per metre.
@@ -258,10 +268,16 @@ const STYLES = {
   missile:  { W: 2.06, H: 1.26, clr: 0.08, dia: 0.76, tw: 0.345, glass: 0.24, tumble: 0.26, hyper: 1 },
   vee:      { W: 2.06, H: 1.10, clr: 0.07, dia: 0.74, tw: 0.345, glass: 0.25, tumble: 0.30, hyper: 1 },
   jewel:    { W: 2.04, H: 1.17, clr: 0.08, dia: 0.76, tw: 0.325, glass: 0.26, tumble: 0.24, hyper: 1 },
-  longtail: { W: 2.07, H: 1.18, clr: 0.07, dia: 0.72, tw: 0.335, glass: 0.24, tumble: 0.28, hyper: 1 }
+  longtail: { W: 2.07, H: 1.18, clr: 0.07, dia: 0.72, tw: 0.335, glass: 0.24, tumble: 0.28, hyper: 1 },
+  // rugged: high clearance, knobby tyres you can see, mud flaps; show = how much of the tyre is visible below the body
+  rallyhatch: { W: 1.86, H: 1.46, clr: 0.20, dia: 0.68, tw: 0.235, glass: 0.33, tumble: 0.18, rug: 1, show: 0.56 },
+  safari:     { W: 1.95, H: 1.98, clr: 0.30, dia: 0.84, tw: 0.280, glass: 0.27, tumble: 0.06, rug: 1, show: 0.62 },
+  raid:       { W: 2.10, H: 1.95, clr: 0.36, dia: 0.90, tw: 0.300, glass: 0.20, tumble: 0.22, rug: 1, show: 0.64 },
+  trophy:     { W: 2.25, H: 1.88, clr: 0.42, dia: 0.94, tw: 0.320, glass: 0.22, tumble: 0.18, rug: 1, show: 0.66 },
+  monster:    { W: 2.50, H: 2.62, clr: 1.05, dia: 1.65, tw: 0.620, glass: 0.20, tumble: 0.14, rug: 1, show: 1 }
 };
 const PPM = 32;
-const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92, wedge: 0.78, missile: 0.86, vee: 0.8, jewel: 0.8, longtail: 0.8 };   // taillight height, metres
+const LIGHT_H = { hatch: 0.86, coupe: 0.8, sports: 0.74, muscle: 0.86, pickup: 0.98, van: 0.92, wedge: 0.78, missile: 0.86, vee: 0.8, jewel: 0.8, longtail: 0.8, rallyhatch: 0.9, safari: 1.2, raid: 1.3, trophy: 1.25, monster: 2.0 };   // taillight height, metres
 const GLASS = '#1c2d3d', GLASS_D = '#14212e', GLASS_HI = '#3f6078', TYRE = '#15151b', PLASTIC = '#22222c';
 
 function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
@@ -273,14 +289,24 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
   const ux = turn;                                   // the roof leans the way the nose points
   const sideDir = turn < 0 ? 1 : -1, sideW = Math.abs(turn) * 2;
   const bodyBot = gy - Math.max(3, Math.round(S.clr * s));
-  const tyreH = Math.round(S.dia * s * 0.5), tyreW = Math.max(5, Math.round(S.tw * s));
+  const tyreH = Math.round(S.dia * s * (S.show || 0.5)), tyreW = Math.max(5, Math.round(S.tw * s));
   const tx = Math.round((S.W - S.tw - 0.08) * s / 2);
   // tyres (outer face nearly flush with the body side)
   for (const side of [-1, 1]) {
     const extra = (turn !== 0 && side === sideDir) ? Math.abs(turn) : 0;
     const x0 = Math.round(cx + side * (tx + extra) - tyreW / 2);
-    R(g, x0, gy - tyreH, tyreW, tyreH, TYRE);
-    for (let y = gy - tyreH + 1; y < gy; y += 2) R(g, x0 + 1, y, tyreW - 2, 1, '#26262e');
+    if (S.rug) {                                  // knobby tread: blocks that stick out at the edges, chevron lugs on the face
+      for (let y = gy - tyreH; y < gy; y++) {
+        const fromTop = y - (gy - tyreH), fromBot = gy - 1 - y, round = S.show >= 1 ? Math.max(0, 3 - fromTop, 2 - fromBot) : Math.max(0, 1 - fromBot);
+        R(g, x0 + round, y, tyreW - round * 2, 1, TYRE);
+        if (fromTop % 3 === 0 && round < 2) { P(g, x0 - 1 + round, y, TYRE); P(g, x0 + tyreW - round, y, TYRE); }
+        const ph = (fromTop + (side > 0 ? 0 : 1)) % 4;
+        if (ph < 2) for (let x = x0 + 2 + round; x < x0 + tyreW - 2 - round; x++) if (((x - x0) + ph) % 4 < 2) P(g, x, y, '#2e2e38');
+      }
+    } else {
+      R(g, x0, gy - tyreH, tyreW, tyreH, TYRE);
+      for (let y = gy - tyreH + 1; y < gy; y += 2) R(g, x0 + 1, y, tyreW - 2, 1, '#26262e');
+    }
   }
   const lightOff = '#8c1622', lightOffHi = '#c02a38', lightOn = '#ff3a3a', lightOnHi = '#ffe0d8';
   const light = (x, y, w, h) => {
@@ -372,6 +398,96 @@ function drawCar(styleKey, paint, turn, braking, decal, tint, dmg) {
     light(cx - hw + 1, gy - Math.round(1.15 * s), 3, Math.round(0.55 * s)); light(cx + hw - 4, gy - Math.round(1.15 * s), 3, Math.round(0.55 * s));
     plate(bodyBot - 10);
     sideStrip(winB, bodyBot);
+  } else if (S.rug) {
+    const roofY = gy - bh, flap = (x, w, col) => { R(g, x, bodyBot, w, Math.max(2, gy - bodyBot - 2), '#18181c'); R(g, x, gy - 5, w, 1, col || '#c83a2a'); };
+    const tyreX = side => Math.round(cx + side * tx - tyreW / 2);
+    const spare = (xc, yc, r) => {
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = x * x + y * y; if (d > r * r) continue; P(g, xc + x, yc + y, d > (r - 2) * (r - 2) ? (((x + y) & 1) ? '#15151b' : '#2a2a32') : d > (r * 0.45) ** 2 ? '#24242c' : '#8a8e98'); }
+      P(g, xc - 1, yc - 1, '#c8ccd4');
+    };
+    if (styleKey === 'monster') {
+      const bodyW = Math.round(bw * 0.62 / 2) * 2, bhw = bodyW / 2, hubY = gy - Math.round(S.dia * s / 2);
+      // chassis under the body: axle, diff, four big coilover shocks
+      R(g, cx - tx, hubY - 1, tx * 2, 3, '#5a5e68'); R(g, cx - tx, hubY - 1, tx * 2, 1, '#8a8e98');
+      R(g, cx - 4, hubY - 3, 8, 7, '#2a2a32'); R(g, cx - 3, hubY - 2, 6, 1, '#6a6e78');
+      R(g, cx - 1, bodyBot, 2, hubY - 3 - bodyBot, '#2a2a32');                                    // driveshaft
+      for (const sx of [-17, -11, 9, 15]) { for (let y = bodyBot; y < hubY - 1; y++) P(g, cx + sx + (sx < 0 ? 0 : 1), y, (y & 1) ? '#e8c020' : '#a88a10'); R(g, cx + sx - (sx < 0 ? 0 : 0), bodyBot, 2, 2, '#4a4a54'); }
+      R(g, cx - bhw + 2, bodyBot, 3, 4, '#2a2a32'); R(g, cx + bhw - 5, bodyBot, 3, 4, '#2a2a32');   // frame rails
+      // the little pickup body up top: cab, bed, tailgate with flames
+      const cabW = Math.round(bodyW * 0.82 / 2) * 2, beltY = gy - Math.round(S.H * (1 - S.glass) * s), gateTop = bodyBot - Math.round(0.52 * s), bedTop = gateTop - 5;
+      for (let y = beltY; y < bedTop; y++) R(g, cx + ux - cabW / 2, y, cabW, 1, y === beltY ? C.hi : C.lo);
+      greenhouse(roofY + 2, beltY, cabW * (1 - S.tumble), 0.12, true, cabW);
+      R(g, cx + ux - cabW / 2 - 2, roofY, cabW + 4, 2, '#2a2a34'); for (const k of [-0.3, -0.1, 0.1, 0.3]) R(g, cx + ux + k * cabW - 1, roofY - 1, 2, 2, '#ffd860');   // roof light bar
+      R(g, cx - bhw + 2, bedTop, bodyW - 4, gateTop - bedTop, '#1a1a22'); R(g, cx - 5, bedTop + 1, 10, 2, '#4a4a54');      // bed + roll bar base
+      R(g, cx - bhw, bedTop - 1, 3, gateTop - bedTop + 1, C.b); R(g, cx + bhw - 3, bedTop - 1, 3, gateTop - bedTop + 1, C.b);
+      lowerRows(gateTop, bodyBot, cx - bhw, bodyW);
+      if (!decal) for (let x = cx - bhw + 2; x < cx + bhw - 2; x++) {                                // flames licking up the tailgate
+        const fh = 3 + Math.round(3 * Math.abs(Math.sin((x - cx) * 0.55)) + 2 * Math.abs(Math.sin((x - cx) * 0.21)));
+        for (let k = 0; k < fh; k++) P(g, x, bodyBot - 4 - k, k < 2 ? '#ff4a1a' : k < fh - 1 ? '#ffb020' : '#ffe070');
+      } else paintDecal(g, { x0: cx - bhw + 3, x1: cx + bhw - 3, y0: gateTop + 1, y1: bodyBot - 4 }, decal, paint, cx);
+      light(cx - bhw + 1, gateTop + 1, 3, 5); light(cx + bhw - 4, gateTop + 1, 3, 5);
+      sideStrip(gateTop, bodyBot);
+    } else {
+      const beltY = gy - Math.round(S.H * (1 - S.glass) * s);
+      if (styleKey === 'safari') {
+        greenhouse(roofY + 5, beltY, bw * (1 - S.tumble), 0.1, false, bw * 0.97);
+        lowerRows(beltY, bodyBot, cx - hw, bw);
+        paintDecal(g, { x0: cx - hw + 3, x1: cx + hw - 3, y0: beltY + 1, y1: bodyBot - 5 }, decal, paint, cx);
+        R(g, cx + ux - hw * 0.9, roofY + 2, hw * 1.8, 2, '#2a2a34'); for (let x = cx + ux - hw * 0.85; x < cx + ux + hw * 0.85; x += 6) R(g, x, roofY + 1, 1, 4, '#3a3a44');   // roof rack
+        R(g, cx + ux - 14, roofY - 2, 12, 4, '#4a5a2a'); R(g, cx + ux - 13, roofY - 2, 10, 1, '#6a7a3a'); R(g, cx + ux + 2, roofY - 1, 10, 3, '#3a3228');   // jerry cans + kit bag
+        spare(cx + 1, beltY + 10, 8);                                                                     // spare wheel on the rear door
+        light(cx - hw + 1, beltY + 2, 3, 10); light(cx + hw - 4, beltY + 2, 3, 10);
+        for (const x of [cx + hw - 8, cx + hw - 4]) R(g, x, roofY + 4, 1, beltY - roofY + 2, '#3a3a44');   // ladder
+        for (let y = roofY + 6; y < beltY + 6; y += 3) R(g, cx + hw - 8, y, 5, 1, '#3a3a44');
+        R(g, cx - hw - 2, roofY + 3, 3, beltY - roofY + 2, '#22222a'); R(g, cx - hw - 2, roofY + 2, 4, 2, '#3a3a44');   // snorkel
+        R(g, cx - hw, bodyBot - 4, bw, 4, '#4a4a54'); R(g, cx - hw, bodyBot - 4, bw, 1, '#7a7e88'); R(g, cx - 2, bodyBot, 4, 2, '#2a2a32');   // steel bumper + hitch
+        plate(bodyBot - 11);
+        for (const sd of [-1, 1]) flap(tyreX(sd), tyreW, '#e8e8f0');
+      } else if (styleKey === 'raid') {
+        greenhouse(roofY + 2, beltY, bw * (1 - S.tumble), 0.14, true, bw * 0.84);
+        R(g, cx + ux - 1, roofY - 2, 3, beltY - roofY, C.lo); R(g, cx + ux - 1, roofY - 2, 3, 1, C.hi);       // roof fin
+        lowerRows(beltY, bodyBot, cx - hw, bw);
+        const meshY = beltY + 6, meshH = bodyBot - 4 - meshY;
+        R(g, cx - hw + 5, meshY, bw - 10, meshH, '#121216');
+        for (let y = meshY + 1; y < meshY + meshH; y += 2) for (let x = cx - hw + 6 + (y & 2 ? 1 : 0); x < cx + hw - 5; x += 3) P(g, x, y, '#2a2a32');
+        spare(cx - 9, meshY + meshH / 2, 7); spare(cx + 9, meshY + meshH / 2, 7);                         // two spares in the back
+        for (const sd of [-1, 1]) { const x = sd < 0 ? cx - hw + 1 : cx + hw - 9; R(g, x, beltY + 1, 8, 2, braking ? lightOn : lightOff); R(g, x + 1, beltY + 1, 6, 1, braking ? lightOnHi : lightOffHi); }
+        paintDecal(g, { x0: cx - hw + 3, x1: cx + hw - 3, y0: beltY + 1, y1: meshY - 1 }, decal, paint, cx);
+        R(g, cx - 4, beltY + 3, 8, 3, '#f4f4f4'); R(g, cx - 3, beltY + 4, 6, 1, '#2a2a34');                // race number board
+        for (const sd of [-1, 1]) flap(tyreX(sd), tyreW, '#f4f4f4');
+      } else if (styleKey === 'trophy') {
+        const cabW = Math.round(bw * 0.7 / 2) * 2;
+        for (let y = beltY; y < beltY + 4; y++) R(g, cx + ux - cabW / 2, y, cabW, 1, C.lo);
+        greenhouse(roofY + 3, beltY, cabW * (1 - S.tumble), 0.12, true, cabW);
+        R(g, cx + ux - cabW / 2, roofY, cabW, 3, '#1a1a22'); for (let x = cx + ux - cabW / 2 + 2; x < cx + ux + cabW / 2 - 1; x += 4) R(g, x, roofY, 2, 2, '#ffc040');   // light bar
+        const bedY = beltY + 4;
+        R(g, cx - hw + 7, bedY, bw - 14, bodyBot - bedY, '#101014');                                        // open bed and tube cage
+        for (let k = 0; k < bodyBot - bedY; k++) { P(g, cx - hw + 9 + k, bedY + k, '#7a7e88'); P(g, cx + hw - 10 - k, bedY + k, '#7a7e88'); }
+        R(g, cx - hw + 7, bedY, bw - 14, 1, '#9a9ea8'); R(g, cx - hw + 7, bodyBot - 4, bw - 14, 2, '#7a7e88');
+        for (let y = -3; y <= 3; y++) { const w = Math.round(13 * Math.sqrt(1 - (y / 3.6) ** 2)); R(g, cx - w, bedY + 6 + y, w * 2, 1, Math.abs(y) < 2 ? '#24242c' : '#15151b'); }   // spare lying in the bed
+        R(g, cx - 4, bedY + 6, 8, 1, '#8a8e98');
+        for (const sd of [-1, 1]) {                                                                          // fiberglass fenders + long-travel shocks
+          const fx = sd < 0 ? cx - hw : cx + hw - 8;
+          for (let y = beltY + 2; y < bodyBot + 3; y++) R(g, fx, y, 8, 1, y < beltY + 4 ? C.hi : (sd < 0 ? (y & 1 ? C.b : C.lo) : C.lo));
+          for (let y = bedY + 2; y < bodyBot + 4; y++) P(g, cx + sd * (hw - 11), y, (y & 1) ? '#e8c020' : '#a88a10');
+          R(g, sd < 0 ? cx - hw + 8 : cx + hw - 12, bedY + 1, 4, 2, braking ? lightOn : lightOff);
+        }
+        paintDecal(g, { x0: cx - hw + 1, x1: cx - hw + 7, y0: beltY + 4, y1: bodyBot }, decal, paint, cx);
+      } else {  // rallyhatch
+        greenhouse(roofY + 3, beltY, bw * (1 - S.tumble), 0.08, false);
+        lowerRows(beltY, bodyBot, cx - hw, bw);
+        if (!decal) for (let y = beltY + 1; y < bodyBot - 4; y++) { const x = cx - hw + 4 + (y - beltY) * 2; R(g, x, y, 6, 1, '#2a62d8'); R(g, x + 6, y, 3, 1, '#f0c020'); }   // rally livery
+        else paintDecal(g, { x0: cx - hw + 3, x1: cx + hw - 3, y0: beltY + 1, y1: bodyBot - 4 }, decal, paint, cx);
+        for (const sd of [-1, 1]) { const x = sd < 0 ? cx - hw + 2 : cx + hw - 6; for (const k of [0, 1]) { R(g, x + k * 0, beltY + 1 + k * 4, 4, 3, braking ? lightOn : lightOff); P(g, x + 1, beltY + 2 + k * 4, braking ? lightOnHi : lightOffHi); } }
+        R(g, cx + ux - hw + 1, roofY, bw - 2, 2, '#1c1c26'); R(g, cx + ux - hw + 1, roofY, bw - 2, 1, '#44444f');   // big wing at roof height
+        R(g, cx + ux - hw * 0.55, roofY + 2, 1, 3, '#2a2a34'); R(g, cx + ux + hw * 0.55, roofY + 2, 1, 3, '#2a2a34');
+        R(g, cx + ux - 3, roofY + 3, 6, 2, C.lo);                                                            // roof scoop
+        R(g, cx + 5, bodyBot - 2, 3, 3, '#e83a3a');                                                          // tow strap
+        plate(bodyBot - 10);
+        for (const sd of [-1, 1]) flap(tyreX(sd), tyreW, '#e83a3a');
+      }
+      sideStrip(beltY, bodyBot);
+    }
   } else if (S.hyper) {
     const beltY = gy - Math.round(S.H * (1 - S.glass) * s), roofY = gy - bh, cabW = Math.round(bw * 0.56 / 2) * 2;
     const CB = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) P(g, x, y, (((x >> 1) + (y >> 1)) & 1) ? '#1b1b1f' : '#2c2c32'); };
@@ -693,6 +809,30 @@ function genStand(seed) {
   for (const x of [0, 44, 86]) R(g, x, 0, 4, 46, '#3a3e4a');
   return c;
 }
+function genAcacia(seed) {
+  const rng = mulberry32(seed), [c, g] = mk(70, 54);
+  R(g, 33, 22, 4, 32, '#5a3e26'); R(g, 35, 22, 2, 32, '#3e2a18');
+  for (let k = 0; k < 14; k++) { P(g, 33 - k, 22 - k * 0.6, '#5a3e26'); P(g, 37 + k, 22 - k * 0.55, '#5a3e26'); }
+  const cols = ['#4a6a24', '#6a8a2e', '#8aa83e'];
+  for (let x = 4; x < 66; x += 6) blob(g, x + 2, 9 + Math.abs(x - 35) * 0.06, 7, 4, cols, rng);
+  return c;
+}
+function genMound() { const [c, g] = mk(22, 34); for (let y = 0; y < 34; y++) { const w = 4 + Math.round(16 * Math.pow(y / 34, 0.8)); R(g, 11 - w / 2, y, w, 1, y % 5 === 0 ? '#9a6a3a' : (y & 1 ? '#b8804a' : '#a8743e')); } return c; }
+function genGiraffe() {
+  const [c, g] = mk(40, 70), body = '#e8b04a', spot = '#8a4a1a';
+  R(g, 8, 30, 22, 12, body); R(g, 9, 42, 3, 26, body); R(g, 14, 42, 3, 26, body); R(g, 23, 42, 3, 26, body); R(g, 27, 42, 3, 26, body);
+  for (let y = 0; y < 30; y++) R(g, 26 + Math.round(y * 0.08), y, 4, 1, body);
+  R(g, 25, 0, 10, 5, body); R(g, 34, 2, 4, 3, body); P(g, 27, -1, spot); P(g, 31, -1, spot); P(g, 33, 1, '#1a1a1a');
+  for (const [x, y] of [[10, 32], [16, 34], [22, 31], [12, 38], [20, 38], [27, 10], [27, 18], [28, 25], [26, 4]]) R(g, x, y, 3, 3, spot);
+  return c;
+}
+function genZebra() {
+  const [c, g] = mk(36, 28);
+  R(g, 4, 6, 24, 10, '#f4f4f0'); for (let x = 5; x < 28; x += 3) R(g, x, 6, 1, 10, '#1a1a1e');
+  for (const x of [6, 10, 22, 26]) { R(g, x, 16, 2, 11, '#f4f4f0'); R(g, x, 18, 2, 1, '#1a1a1e'); R(g, x, 22, 2, 1, '#1a1a1e'); }
+  R(g, 27, 1, 4, 8, '#f4f4f0'); R(g, 30, 4, 5, 4, '#f4f4f0'); R(g, 28, 2, 1, 6, '#1a1a1e'); R(g, 33, 6, 2, 2, '#1a1a1e'); R(g, 1, 7, 3, 1, '#1a1a1e');
+  return c;
+}
 function genPalm(seed) {
   const rng = mulberry32(seed), [c, g] = mk(52, 84);
   let topX = 0, topY = 22;
@@ -792,6 +932,7 @@ function buildSprites() {
   addSpr('bushA', genBush(['#7a2a10', '#b8501e', '#e8903a'], 204)); addSpr('pumpkin', genPumpkin(205));
   addSpr('deadtree', genDeadTree(211), true); addSpr('lavarock', genLavaRock(212)); addSpr('rockV', genRock(['#141016', '#2e262c', '#4e4248'], false, 213));
   addSpr('rockM', genRock(['#4a4a54', '#7a7a86', '#acacb8'], false, 221)); addSpr('dish', genDish(), true); addSpr('dome', genDome()); addSpr('beacon', genBeacon());
+  addSpr('acacia1', genAcacia(401)); addSpr('acacia2', genAcacia(402), true); addSpr('mound', genMound()); addSpr('giraffe', genGiraffe(), true); addSpr('zebra', genZebra(), true);
   addSpr('tyres', genTyres()); addSpr('cone', genCone()); addSpr('jumpsign', genJumpSign(), true); addSpr('flagP', genFlagP(), true);
   addSpr('stand1', genStand(301)); addSpr('stand2', genStand(302), true);
   addSpr('gantry', genGantry('DAILY DASH', '#ffd23a', '#c0381e'));
@@ -853,7 +994,13 @@ const THEMES = [
     sky: ['#2a6ad8', '#4a8ae8', '#7ab4f0', '#bcdcf8'], fog: '#cfe4f4',
     road: { roadL: '#8a8a94', roadD: '#82828c', rumL: '#ffffff', rumD: '#e83a3a', lane: '#ffd23a', grassL: '#4ab84e', grassD: '#42ac46' },
     layout: { straight: 1, ramp: 5, sweep: 2, sbend: 1, hill: 1 }, curve: [2, 4], hill: 1400,
-    scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4], ['stand2', 3, 3.4]], density: 0.28, park: true }
+    scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4], ['stand2', 3, 3.4]], density: 0.28, park: true },
+  { id: 'savanna', traffic: 7, name: 'SAVANNA RALLY', blurb: 'DIRT ROADS. RALLY CARS RULE HERE',
+    grip: 0.82, offGrip: 0.86, offRR: 9, weather: null, laps: 2, lapSegs: 900, dirt: true,
+    sky: ['#2e6cc0', '#5a94d4', '#9cc0dc', '#f2dcae'], fog: '#e6d4a8',
+    road: { roadL: '#a8784a', roadD: '#a07246', rumL: '#d6b47e', rumD: '#8a5a32', lane: '#b88a58', grassL: '#c8ae5e', grassD: '#bea454' },
+    layout: { straight: 1, sweep: 3, sharp: 2, sbend: 3, hill: 3, hillCurve: 3, ramp: 1 }, curve: [2.5, 5.2], hill: 2600,
+    scenery: [['acacia1', 5, 2.8], ['acacia2', 4, 2.8], ['mound', 3, 1.4], ['rockD', 3, 1.8], ['giraffe', 1, 2.6], ['giraffe_m', 1, 2.6], ['zebra', 1, 1.4], ['zebra_m', 1, 1.4], ['deadbush', 2, 1.2]], density: 0.22 }
 ];
 const DAILY_N = 8;
 const TWISTS = [
@@ -1090,6 +1237,20 @@ function layerCanvases(th) {
     out.far = f;
     const [n, ng] = mk(L, 34), hts = ridge(rng, L, 8);
     for (let x = 0; x < L; x++) { const jag = (x * 5) % 7 < 2 ? 2 : 0, top = Math.round(16 + hts[x]) - jag; for (let y = top; y < 34; y++) P(ng, x, y, y === top ? '#c8502a' : y - top < 3 ? '#3a262a' : '#1e1418'); }
+    out.near = n;
+  } else if (th.id === 'savanna') {
+    const [s, sg] = mk(L, 60);
+    for (let i = 0; i < 5; i++) { const x = rng() * L, y = 8 + rng() * 26; blob(sg, x, y, 16 + rng() * 10, 4, ['#e4dccc', '#f2ece2', '#ffffff'], rng); }
+    out.sky = s;
+    const [f, fg] = mk(L, 64);
+    for (let x = 0; x < L; x++) {                                        // one big snow-capped mountain and a low blue ridge
+      const d = Math.abs(((x - 260 + L / 2) % L + L) % L - L / 2), top = Math.round(Math.max(18, 64 - Math.max(0, 46 - d * 0.32)) + Math.sin(x * 0.07) * 1.5), ridgeTop = 48 + Math.round(Math.sin(x * 0.03) * 4);
+      for (let y = Math.min(top, ridgeTop); y < 64; y++) P(fg, x, y, y < top ? '#8a94b8' : (y < 26 && d < 40) ? '#f4f6fa' : y < top + 3 ? '#9aa4c4' : '#7e88ac');
+    }
+    out.far = f;
+    const [n, ng] = mk(L, 32);
+    for (let x = 0; x < L; x++) for (let y = 20 + Math.round(Math.sin(x * 0.05) * 2); y < 32; y++) P(ng, x, y, (y + x) % 7 === 0 ? '#a8904a' : '#b89c52');
+    for (let i = 0; i < 14; i++) { const ax = rng() * L, ay = 18 + rng() * 4, w = 8 + rng() * 8; R(ng, ax, ay - 6, 1, 7, '#3e3020'); for (let x = -w; x <= w; x++) P(ng, ax + x, ay - 7 - (Math.abs(x) < w * 0.6 ? 1 : 0), '#4a5a2a'); }
     out.near = n;
   } else if (th.id === 'park') {
     const [s, sg] = mk(L, 60);
@@ -1335,6 +1496,7 @@ function drawWorldCar(seg, c) {
   if (dw < 2) return;
   const x = sx0 + sc * c.x * ROAD_W * W / 2 - dw / 2, y = sy - sp.gy * k;
   if (c.ghost) ctx.globalAlpha = 0.5;
+  if (c.flat) { const fh = sp.h * k * 0.38; drawClipped(carSprite(c.car, c.paint, 0, false, 0, 0, 3).img, x - dw * 0.06, sy - sp.gy * k * 0.38, dw * 1.12, fh, seg.clip); ctx.globalAlpha = 1; return; }
   drawClipped(sp.img, x, y, dw, sp.h * k, seg.clip);
   if (!c.ghost && isNight() && sy - LIGHT_H[c.car.style] * PPM * k < seg.clip) TAILS.push({ x: x + dw / 2, y: sy - LIGHT_H[c.car.style] * PPM * k, w: sp.bw * k });
   if (c.name && dw > 16 && y - 8 < seg.clip) LABELS.push([c.name, Math.round(x + dw / 2), Math.round(y - 8), c.col || '#ffffff']);
@@ -1342,10 +1504,10 @@ function drawWorldCar(seg, c) {
 }
 function raceState() { return G.state === 'paused' ? G.pauseFrom : G.state; }
 function trafficTime() { const st = raceState(); return st === 'countdown' ? -G.countdown : (st === 'race' || st === 'finish' || st === 'netres') ? G.raceTime + (G.postT || 0) : G.clock; }
-function trafficZ(c, t, L) { return ((c.z0 + c.v * t * UNITS_PER_M) % L + L) % L; }
+function trafficZ(c, t, L) { return c.stopZ != null ? c.stopZ : ((c.z0 + c.v * t * UNITS_PER_M) % L + L) % L; }
 function worldCars() {
   const tr = G.track, t = trafficTime(), out = [];
-  for (const c of tr.traffic) out.push({ z: trafficZ(c, t, tr.length), x: c.lane + (c.hitT > 0 ? Math.sin(c.hitT * 18) * 0.06 * c.hitT + c.hitSide * 0.04 * (0.8 - c.hitT) : 0), car: c.car, paint: c.paint, brake: c.hitT > 0, turn: c.hitT > 0.3 ? c.hitSide : 0 });
+  for (const c of tr.traffic) out.push({ flat: c.crushed, z: trafficZ(c, t, tr.length), x: c.lane + (c.hitT > 0 ? Math.sin(c.hitT * 18) * 0.06 * c.hitT + c.hitSide * 0.04 * (0.8 - c.hitT) : 0), car: c.car, paint: c.paint, brake: c.hitT > 0, turn: c.hitT > 0.3 ? c.hitSide : 0 });
   const gh = ghostCar(); if (gh) out.push(gh);
   for (const r of G.rivals) out.push({ z: ((3.4 * SEG_L + r.d) % tr.length + tr.length) % tr.length, x: r.x, car: r.car, paint: r.paint, dc: r.dc, name: r.name, col: '#ffb070', brake: r.brake, turn: Math.abs(r.lane - r.x) > 0.05 ? Math.sign(r.lane - r.x) : 0, dmg: dmgLevel(r.dmg) });
   if (G.online && G.mode === 'room' && typeof netOpponents === 'function') for (const o of netOpponents()) out.push(o);
@@ -1606,11 +1768,13 @@ function driftStep(dt) {
   if ((p.air || 0) < 0.05 && !p.off && p.slide > 0.3 && p.v > 18 && !(p.spinT > 0)) { G.driftCur += p.slide * p.v * dt * 12 * (1 + Math.min(2, G.driftT * 0.25)); G.driftT += dt; G.driftHold = 0.6; }
   else if (G.driftCur > 0) { G.driftHold -= dt; if (G.driftHold <= 0) bankDrift(); }
   if (G.airFlash > 0) G.airFlash -= dt;
+  if (G.bashFlash > 0) G.bashFlash -= dt;
   if (G.driftFlash > 0) G.driftFlash -= dt;
 }
 function bankDrift() { const pts = Math.round(G.driftCur); G.driftCur = 0; G.driftT = 0; if (pts < 30) return; G.drift += pts; G.driftFlash = 1.2; G.driftLast = pts; beep(660, 0.06, 0.08); setTimeout(() => beep(990, 0.1, 0.08), 60); }
 function drawAirDrift() {
   if (G.state !== 'race') return;
+  if (G.bashFlash > 0) text(ctx, G.bashMsg, W / 2, 92, (G.clock * 10 | 0) % 2 ? '#ff8a3a' : '#ffffff', 2, 'center');
   if (G.driftCur > 0) text(ctx, 'DRIFT ' + Math.round(G.driftCur) + (G.driftT > 2 ? ' X' + (1 + Math.min(2, G.driftT * 0.25)).toFixed(1) : ''), W / 2, 80, (G.clock * 8 | 0) % 2 ? '#ff8ad8' : '#ffffff', 1, 'center');
   else if (G.driftFlash > 0) text(ctx, '+' + G.driftLast + ' DRIFT', W / 2, 80, '#ff8ad8', 1, 'center');
   if ((player.air || 0) > 0.4) text(ctx, 'AIR ' + (player.airT || 0).toFixed(1) + 'S', W / 2, 62, '#9ad8ff', 2, 'center');
@@ -1630,7 +1794,7 @@ function driveStep(dt, inp) {
   const zc = p.pos + PLAYER_Z, seg = tr.segs[Math.floor(zc / SEG_L) % tr.N];
   const flying = (p.air || 0) > 0.05;
   p.off = Math.abs(p.x) > 1.06 && !flying;
-  const surfGrip = th.grip * wxGrip() * (p.off ? th.offGrip : 1);
+  const surfGrip = th.grip * wxGrip() * (p.off ? th.offGrip : 1) * ((th.dirt || p.off) && car.dirt ? car.dirt : 1);
   const avail = car.grip * surfGrip * g;
   // steering: slewed keyboard input, slower hands at speed (as in Midnight Metro)
   const tgt = inp.steer;
@@ -1695,9 +1859,25 @@ function driveStep(dt, inp) {
     if (dz > tr.length / 2) dz -= tr.length; else if (dz < -tr.length / 2) dz += tr.length;
     const pd = c.pd; c.pd = dz;
     // near miss: we just went past it, closer than a normal lane change but without touching
+    if (c.crushed) continue;
     if (!hit && G.state === 'race' && pd > 0 && dz <= 0 && dz > -800 && Math.abs(p.x - c.lane) < 0.54 && Math.abs(p.x - c.lane) >= 0.4) nearMiss();
     if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9 && (p.air || 0) < 1.1) {
       hit = true;
+      if (car.crush && p.v > c.v + 3) {                    // monster truck: climb over it and flatten it
+        if (SIM) { p.v *= 0.95; continue; }                // off-screen runs (medal times) never touch the real traffic
+        c.crushed = true; c.stopZ = trafficZ(c, tt, tr.length);
+        p.h = (p.h || 0) + 0.08; p.vz = 4.2; p.air = 0.08; p.v *= 0.95;
+        if (!SIM) { G.crushN = (G.crushN | 0) + 1; G.bashFlash = 1.1; G.bashMsg = 'CRUSHED!'; p.shake = 0.8; sfxCrash(0.9); const cs = p.carScreen, pc = PAINTS[c.paint]; if (cs) for (let i = 0; i < 26 && DEBRIS.length < 180; i++) { const col = [pc, pc, shade(pc, -0.3), '#24242e', '#9ad8ff'][(Math.random() * 5) | 0]; DEBRIS.push({ x: cs.x + (Math.random() - 0.5) * cs.hw * 2, y: cs.y - 4, vx: (Math.random() - 0.5) * 260, vy: -(60 + Math.random() * 160), c: col, w: 2 + (Math.random() * 3 | 0), h: 1 + (Math.random() * 2 | 0), spin: true, life: 0.8 + Math.random() * 0.6, t: 0, grow: 1.5 }); } if (OPT.vibe && navigator.vibrate) try { navigator.vibrate(60); } catch (e) { } }
+        continue;
+      }
+      if (car.bash) {                                      // rugged cars shove traffic out of the way and keep going
+        const side = p.x >= c.lane ? -1 : 1;
+        if (!SIM) { c.hitT = 0.8; c.hitSide = side; c.lane = clamp(c.lane + side * 0.7 * car.bash + side * 0.2, -1.35, 1.35); }
+        impact(clamp((p.v - c.v) / 22, 0.12, 0.8) * (1 - 0.75 * car.bash), -side, PAINTS[c.paint]);
+        p.v = Math.max(c.v, p.v * (1 - 0.3 * (1 - car.bash) - 0.04));
+        if (!SIM) { G.bashN = (G.bashN | 0) + 1; G.bashFlash = 1; G.bashMsg = 'BASH!'; }
+        continue;
+      }
       impact(clamp((p.v - c.v) / 22, 0.15, 0.9), p.x >= c.lane ? -1 : 1, PAINTS[c.paint]);
       c.hitT = 0.8; c.hitSide = p.x >= c.lane ? -1 : 1;
       p.v = c.v * 0.75; p.vy = 0;
@@ -1976,7 +2156,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, mSel: 0, seasonPts: 0, boostN: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, pkPack: null, mSel: 0, seasonPts: 0, boostN: 0, testCar: null, pkIdx: 0, pkRow: 1, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -2037,7 +2217,7 @@ function startRace() {
   G.medal = 0; G.medalUp = 0; G.earned = 0; G.earnItems = [];
   G.tipsOn = !G.online && OPT.tips && !load('dd.tut'); G.tipDone = {}; G.tip = ''; G.tipT = 0; G.tipGap = 0;
   G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
-  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.boostN = 0; G.drift = 0; G.driftCur = 0; G.driftT = 0; G.driftHold = 0; G.driftFlash = 0; G.airTotal = 0; G.airBest = 0; G.airFlash = 0; G.weekWin = false; G.weekFirstWin = false;
+  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.boostN = 0; G.crushN = 0; G.bashN = 0; G.bashFlash = 0; G.drift = 0; G.driftCur = 0; G.driftT = 0; G.driftHold = 0; G.driftFlash = 0; G.airTotal = 0; G.airBest = 0; G.airFlash = 0; G.weekWin = false; G.weekFirstWin = false;
   for (const c of G.track.traffic) c.pd = undefined;
   parts.length = 0;
   beep(440, 0.12, 0.15);
@@ -2670,7 +2850,7 @@ function nextTrackIn() {
 }
 
 /* share: a short text result with emoji, copied to the clipboard */
-const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃', volcano: '🌋', autumn: '🍂', moon: '🌙', park: '🚀' };
+const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃', volcano: '🌋', autumn: '🍂', moon: '🌙', park: '🚀', savanna: '🦒' };
 const titleCase = s => s.split(' ').map(w => w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ');
 function ordinal(n) { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
 function shareText() {
@@ -2752,6 +2932,7 @@ const SONGS = {
   desert: { bpm: 112, root: 64, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 6, 0], kick: [0, 6, 8] },
   coast:  { bpm: 118, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [5, 3, 0, 4], kick: [0, 8, 10] },
   forest: { bpm: 148, root: 67, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 3], kick: [0, 8] },
+  savanna:{ bpm: 132, root: 57, scale: [0, 2, 4, 7, 9, 12, 14], prog: [0, 3, 4, 0], kick: [0, 6, 8, 14] },
   park:   { bpm: 150, root: 64, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], kick: [0, 4, 8, 12] },
   city:   { bpm: 126, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], kick: [0, 3, 8, 11] },
   volcano:{ bpm: 144, root: 55, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], kick: [0, 4, 8, 12] },
@@ -2833,7 +3014,7 @@ function musicTick() {
 /* ---------- coins, shop data, upgrades, medals ----------
    Saved in this browser as one JSON object (dd.save). */
 let SAVE = null;
-const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900, filigree: 1500, scarlet: 1800, ember: 2000, hexfang: 2200, sovereign: 3000 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
+const PRICES = { car: { pip: 0, aster: 0, hauler: 300, ridge: 400, brute: 600, vela: 900, filigree: 1500, scarlet: 1800, ember: 2000, hexfang: 2200, sovereign: 3000, gravel: 1200, serengeti: 1400, raider: 1800, sandlash: 2200, ironhoof: 3000 }, paint: 40, decal: [0, 80, 100, 120, 150], up: [120, 250, 450] };
 const UPG = { e: [0, 0.07, 0.14, 0.21], g: [0, 0.035, 0.07, 0.105], b: [0, 0.25, 0.5, 0.75] };
 function loadSave() {
   let s = null; try { s = JSON.parse(load('dd.save') || 'null'); } catch (e) { }
@@ -2849,7 +3030,7 @@ function loadSave() {
     career: (s.career && typeof s.career === 'object') ? s.career : {},
     ach: (s.ach && typeof s.ach === 'object') ? s.ach : {},
     mis: (s.mis && typeof s.mis === 'object' && Array.isArray(s.mis.list)) ? s.mis : null,
-    season: (s.season && typeof s.season === 'object') ? s.season : null, seasonPast: Array.isArray(s.seasonPast) ? s.seasonPast.slice(-12) : [], st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
+    season: (s.season && typeof s.season === 'object') ? s.season : null, seasonPast: Array.isArray(s.seasonPast) ? s.seasonPast.slice(-12) : [], st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0, crush: 0, bash: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
   };
   for (const id of ids) { const u = s.up && s.up[id]; if (u) out.up[id] = { e: clamp(u.e | 0, 0, 3), g: clamp(u.g | 0, 0, 3), b: clamp(u.b | 0, 0, 3) }; }
   for (const req of ['pip', 'aster']) if (!out.cars.includes(req)) out.cars.push(req);
@@ -2900,6 +3081,7 @@ function awardCoins() {
       }
     }
     if (G.nmCount) add('CLOSE CALLS', Math.min(60, G.nmCount * 3));
+    if (G.crushN) add('CRUSHED CARS', Math.min(60, G.crushN * 4));
   }
   if (G.driftCur > 0) bankDrift();
   if (G.drift >= 250) add('DRIFT', Math.min(80, Math.floor(G.drift / 250) * 5));
@@ -3131,7 +3313,8 @@ function drawGarage() {
   const car = CARS[G.gCar], owned = ownsCar(G.gCar), u = SAVE.up[car.id] || { e: 0, g: 0, b: 0 };
   const sp = carSprite(car, G.gPaint, Math.round(Math.sin(G.clock * 1.4) * 1.4), (G.clock % 3) > 2.4, G.gDecal);
   ctx.fillStyle = '#2a2440'; ctx.fillRect(6, 150, 170, 6); ctx.fillStyle = '#3a3458'; ctx.fillRect(6, 150, 170, 1);
-  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, 91 - sp.w, 150 - sp.gy * 2, sp.w * 2, sp.h * 2);
+  const gk = Math.min(2, 128 / sp.gy);
+  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, Math.round(91 - sp.w * gk / 2), Math.round(150 - sp.gy * gk), Math.round(sp.w * gk), Math.round(sp.h * gk));
   text(ctx, car.name + '   ' + (G.gCar + 1) + '/' + CARS.length, 91, 162, '#ffffff', 1, 'center');
   if (!owned) { panel(8, 8, 62, 22, 0.85); text(ctx, 'LOCKED', 13, 12, '#ff6a5a', 1); drawCoins(13, 21, PRICES.car[car.id]); }
   if (G.gRow === 0) { text(ctx, '<', 4, 92, '#ffffff', 2); text(ctx, '>', 172, 92, '#ffffff', 2); }
@@ -3450,7 +3633,7 @@ function rivalsStep(dt) {
     // traffic: look ahead in my lane; change lanes, or follow it
     r.laneT -= dt;
     let blockV = null, bestGap = -1, bestLane = r.lane;
-    const gapIn = lane => { let g = 1e9, v = 0; for (const c of tr.traffic) if (Math.abs(c.lane - lane) < 0.3) { const dz = ((trafficZ(c, tt, L) - z) % L + L) % L; if (dz < g) { g = dz; v = c.v; } } return [g, v]; };
+    const gapIn = lane => { let g = 1e9, v = 0; for (const c of tr.traffic) if (!c.crushed && Math.abs(c.lane - lane) < 0.3) { const dz = ((trafficZ(c, tt, L) - z) % L + L) % L; if (dz < g) { g = dz; v = c.v; } } return [g, v]; };
     const [g0, v0] = gapIn(r.lane);
     if (g0 < 900 && r.v > v0) {
       if (r.laneT <= 0) { for (const ln of [-0.667, 0, 0.667]) { const [gg] = gapIn(ln); if (gg > bestGap) { bestGap = gg; bestLane = ln; } } if (bestLane !== r.lane && bestGap > g0 + 200) { r.lane = bestLane; r.laneT = 0.8; } }
@@ -3474,7 +3657,8 @@ function bumpRivals(p, pz, tr, dt) {
     if (Math.abs(dz) > 280 || Math.abs(dx) > 0.36) continue;
     const side = dx >= 0 ? 1 : -1;
     p.x += side * 0.1; p.vy = side * 3; r.x -= side * 0.08; r.lane = clamp(r.x, -0.8, 0.8); r.dmg = Math.min(1, r.dmg + 0.3);
-    if (dz > 60 && p.v > r.v) { p.v = r.v * 0.96; r.v *= 1.02; impact(clamp((p.v - r.v) / 20 + 0.25, 0.2, 0.7), -side, PAINTS[r.paint]); }
+    if (dz > 60 && p.v > r.v && G.car.bash) { r.v *= 1 - 0.35 * G.car.bash; r.x -= side * 0.3 * G.car.bash; r.lane = clamp(r.x, -0.8, 0.8); r.dmg = Math.min(1, r.dmg + 0.3); impact(0.15, -side, PAINTS[r.paint]); }
+    else if (dz > 60 && p.v > r.v) { p.v = r.v * 0.96; r.v *= 1.02; impact(clamp((p.v - r.v) / 20 + 0.25, 0.2, 0.7), -side, PAINTS[r.paint]); }
     else if (dz < -60 && r.v > p.v) { r.v = p.v * 0.95; p.v *= 1.02; impact(0.3, -side, PAINTS[r.paint]); }
     else { r.v *= 0.97; impact(0.22, -side, PAINTS[r.paint]); }
     p.bumpT = 0.45; return;
@@ -3608,6 +3792,8 @@ const ACH = [
   ['air', 'FREQUENT FLYER', 'STAY IN THE AIR FOR 2 SECONDS', 60, st => st.air >= 2],
   ['diamond', 'DIAMOND', 'REACH DIAMOND RANK IN AN ONLINE SEASON', 300, st => st.diamond >= 1],
   ['missions', 'ON A MISSION', 'FINISH ALL 3 DAILY MISSIONS', 60, () => SAVE.mis && SAVE.mis.all],
+  ['crush', 'CAR CRUSHER', 'FLATTEN 10 CARS WITH A MONSTER TRUCK', 100, st => st.crush >= 10],
+  ['bash', 'BULLDOZER', 'SHOVE 25 CARS OUT OF THE WAY', 60, st => st.bash >= 25],
   ['rich', 'BIG EARNER', 'EARN 2000 COINS IN TOTAL', 100, st => st.earned >= 2000]
 ];
 function recordRace() {
@@ -3620,6 +3806,7 @@ function recordRace() {
   if (G.mode === 'weekly' && G.weekWin) st.weekly++;
   if (!G.crashN && G.laps >= 2) st.clean++;
   if (G.weather === 2) st.storm++;
+  st.crush += G.crushN | 0; st.bash += G.bashN | 0;
   st.drift = Math.max(st.drift, Math.round(G.drift)); st.air = Math.max(st.air, Math.round(G.airBest * 10) / 10);
   if (G.weather === 1 || THEMES[G.theme].id === 'city') st.night++;
   saveGame(); misCheck(); achCheck();
@@ -3692,9 +3879,11 @@ function drawProfile() {
 const packCars = pk => pk.cars.map(id => CARS.findIndex(c => c.id === id));
 const packLeft = pk => packCars(pk).filter(i => !ownsCar(i));
 const packPrice = pk => { const left = packLeft(pk), full = left.reduce((a, i) => a + PRICES.car[CARS[i].id], 0); return left.length === pk.cars.length ? pk.price : Math.round(full * 0.7 / 50) * 50; };
-function openPack() { G.state = 'pack'; G.testCar = null; G.pkIdx = G.pkIdx || 0; G.pkRow = G.pkRow || 1; G.mode = 'daily'; G.online = false; G.rivals = []; garageCar(); loadTrack(); }
+function newestPack() { for (let i = PACKS.length - 1; i >= 0; i--) if (packLeft(PACKS[i]).length) return i; return PACKS.length - 1; }
+function openPack(pi) { if (typeof pi === 'number') { G.pkPack = pi; G.pkIdx = 0; } else if (G.pkPack == null) G.pkPack = newestPack(); G.state = 'pack'; G.testCar = null; G.pkIdx = G.pkIdx || 0; G.pkRow = G.pkRow || 1; G.mode = 'daily'; G.online = false; G.rivals = []; garageCar(); loadTrack(); }
 function packNav(n) {
-  const pk = PACKS[0], cars = packCars(pk);
+  const pk = PACKS[G.pkPack | 0], cars = packCars(pk);
+  if (G.pkRow === 0 && (n === 'left' || n === 'right')) { G.pkPack = ((G.pkPack | 0) + (n === 'left' ? -1 : 1) + PACKS.length) % PACKS.length; G.pkIdx = 0; beep(520, 0.04, 0.08); return; }
   if (n === 'left') { G.pkIdx = (G.pkIdx + cars.length - 1) % cars.length; beep(520, 0.04, 0.08); }
   if (n === 'right') { G.pkIdx = (G.pkIdx + 1) % cars.length; beep(520, 0.04, 0.08); }
   if (n === 'up') G.pkRow = (G.pkRow + 3) % 4;
@@ -3702,7 +3891,8 @@ function packNav(n) {
   if (n === 'back') toTitle();
   if (n !== 'ok') return;
   const ci = cars[G.pkIdx], car = CARS[ci];
-  if (G.pkRow <= 1) { if (ownsCar(ci)) { setCar(ci); G.mode = 'free'; startRace(); } else { G.testCar = ci; G.mode = 'free'; startRace(); } return; }
+  if (G.pkRow === 0) { G.pkRow = 1; return; }
+  if (G.pkRow === 1) { if (ownsCar(ci)) { setCar(ci); G.mode = 'free'; startRace(); } else { G.testCar = ci; G.mode = 'free'; startRace(); } return; }
   if (G.pkRow === 2) {
     if (ownsCar(ci)) { setCar(ci); note(car.name + ' SELECTED'); beep(660, 0.06, 0.1); return; }
     const cost = PRICES.car[car.id]; if (SAVE.coins < cost) { note('NEED ' + (cost - SAVE.coins) + ' MORE COINS'); beep(160, 0.15, 0.1); return; }
@@ -3717,18 +3907,25 @@ function packNav(n) {
   [660, 880, 990, 1320].forEach((f, k) => setTimeout(() => beep(f, 0.12, 0.1), k * 90));
 }
 function drawPack() {
-  const pk = PACKS[0], cars = packCars(pk), ci = cars[G.pkIdx], car = CARS[ci], owned = ownsCar(ci);
+  const pk = PACKS[G.pkPack | 0], cars = packCars(pk), ci = cars[G.pkIdx], car = CARS[ci], owned = ownsCar(ci);
   ctx.fillStyle = 'rgba(8,6,18,0.86)'; ctx.fillRect(0, 0, W, H);
-  text(ctx, pk.name, 6, 4, '#ffd23a', 2); drawCoins(W - 5, 6, SAVE.coins, 'right');
+  PACKS.forEach((p2, i) => {                                                       // pack tabs
+    const x = 4 + i * 92, sel = i === (G.pkPack | 0), on = sel && G.pkRow === 0;
+    ctx.fillStyle = on ? '#ffd23a' : sel ? '#3a3060' : '#1a1630'; ctx.fillRect(x, 3, 88, 12);
+    text(ctx, p2.name, x + 44, 6, on ? '#1a0c24' : sel ? '#ffd23a' : '#7a80a0', 1, 'center', on ? null : undefined);
+    G.hits.push({ x, y: 3, w: 88, h: 12, fn: () => { G.pkPack = i; G.pkIdx = 0; } });
+  });
+  drawCoins(W - 5, 6, SAVE.coins, 'right');
   // the car, big, on a turntable
   const sp = carSprite(car, car.paint, Math.round(Math.sin(G.clock * 1.4) * 1.4), (G.clock % 3) > 2.4, 0);
   ctx.fillStyle = '#2a2440'; ctx.fillRect(6, 112, 170, 6); ctx.fillStyle = '#3a3458'; ctx.fillRect(6, 112, 170, 1);
-  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, 91 - sp.w, 112 - sp.gy * 2, sp.w * 2, sp.h * 2);
+  const bk = Math.min(2, 92 / sp.gy);                                            // tall trucks are drawn a bit smaller
+  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, Math.round(91 - sp.w * bk / 2), Math.round(112 - sp.gy * bk), Math.round(sp.w * bk), Math.round(sp.h * bk));
   text(ctx, '<', 4, 64, '#ffffff', 2); text(ctx, '>', 172, 64, '#ffffff', 2);
   G.hits.push({ x: 0, y: 30, w: 20, h: 70, fn: () => packNav('left') }, { x: 162, y: 30, w: 20, h: 70, fn: () => packNav('right') });
   // stats on the right
-  text(ctx, car.name, 186, 24, '#ffffff', 1);
-  text(ctx, owned ? 'OWNED' : 'LOCKED', 316, 24, owned ? '#7affa8' : '#ff6a5a', 1, 'right');
+  text(ctx, car.name, 186, 22, '#ffffff', 1);
+  text(ctx, owned ? 'OWNED' : 'LOCKED', 316, 22, owned ? '#7affa8' : '#ff6a5a', 1, 'right');
   const st = G.stats[car.id + '|pk'] || (G.stats[car.id + '|pk'] = carStats(car));
   [['TOP', st.top / 370, Math.round(st.top * (OPT.mph ? 0.621371 : 1)) + ' ' + spdUnit()], ['0-100', (12 - st.t100) / 9, st.t100.toFixed(1) + ' S'], ['GRIP', (car.grip - 0.6) / 0.7, ''], ['WEIGHT', car.mass / 2300, car.mass + ' KG']].forEach(([lb, v, val], i) => {
     const y = 36 + i * 9; text(ctx, lb, 186, y, '#9aa0c0', 1);
@@ -3743,7 +3940,8 @@ function drawPack() {
     const x = 8 + k * 62, y = 122, sel = k === G.pkIdx, c = CARS[i];
     ctx.fillStyle = sel ? '#ffd23a' : '#2a2440'; ctx.fillRect(x - 1, y - 1, 60, 30); ctx.fillStyle = sel ? '#221a3c' : '#15112a'; ctx.fillRect(x, y, 58, 28);
     const s2 = carSprite(c, c.paint, 0, false, 0);
-    ctx.drawImage(s2.img, 0, 0, s2.w, s2.h, x + 29 - s2.w / 4, y + 20 - s2.gy / 2, s2.w / 2, s2.h / 2);
+    const tk = Math.min(0.5, 19 / s2.gy);
+    ctx.drawImage(s2.img, 0, 0, s2.w, s2.h, Math.round(x + 29 - s2.w * tk / 2), Math.round(y + 20 - s2.gy * tk), Math.round(s2.w * tk), Math.round(s2.h * tk));
     text(ctx, ownsCar(i) ? 'OWNED' : String(PRICES.car[c.id]), x + 29, y + 21, ownsCar(i) ? '#7affa8' : '#ffd23a', 1, 'center', null);
     G.hits.push({ x, y, w: 58, h: 28, fn: () => { G.pkIdx = k; } });
   });
@@ -3756,20 +3954,21 @@ function drawPack() {
     text(ctx, lb, x + 50, y + 3, sel ? '#1a0c24' : col, 1, 'center', sel ? null : undefined);
     G.hits.push({ x, y, w: 100, h: 11, fn: () => { if (G.pkRow === k + 1) packNav('ok'); else G.pkRow = k + 1; } });
   });
-  text(ctx, left.length > 1 ? 'PACK SAVES ' + (full - packPrice(pk)) + ' COINS   MORE PACKS COMING SOON' : 'MORE PACKS COMING SOON', W / 2, 170, '#6a6a88', 1, 'center');
+  text(ctx, G.pkRow === 0 ? '<  >  SWITCH PACK' : left.length > 1 ? 'PACK SAVES ' + (full - packPrice(pk)) + ' COINS   UP: SWITCH PACK' : 'UP: SWITCH PACK   MORE PACKS COMING SOON', W / 2, 170, '#6a6a88', 1, 'center');
 }
 /* the ad on the title screen: shows a car from the newest pack the player doesn't fully own */
 function drawPackAd(x, y, w, h) {
-  const pk = PACKS.find(p => packLeft(p).length) || PACKS[0], cars = packCars(pk), owned = !packLeft(pk).length;
+  const pi = newestPack(), pk = PACKS[pi], cars = packCars(pk), owned = !packLeft(pk).length;
   const c = CARS[cars[(G.clock / 2.2 | 0) % cars.length]], flash = (G.clock * 3 | 0) % 2;
   ctx.fillStyle = flash ? '#ffd23a' : '#ff7417'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = '#15112a'; ctx.fillRect(x, y, w, h);
   const sp = carSprite(c, c.paint, Math.round(Math.sin(G.clock * 2) * 1.2), false, 0);
-  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, x + 1, y + h - 1 - sp.gy / 2, sp.w / 2, sp.h / 2);
+  const ak = Math.min(0.5, (h - 2) / sp.gy);
+  ctx.drawImage(sp.img, 0, 0, sp.w, sp.h, Math.round(x + 22 - sp.w * ak / 2), Math.round(y + h - 1 - sp.gy * ak), Math.round(sp.w * ak), Math.round(sp.h * ak));
   text(ctx, owned ? 'YOUR' : 'NEW!', x + 46, y + 3, flash ? '#ff7417' : '#ffd23a', 1);
   text(ctx, pk.name, x + 46, y + 10, '#ffffff', 1, 'left', null);
   text(ctx, owned ? 'RACE THEM NOW' : 'TEST DRIVE FREE', x + 46, y + 18, '#9ad8ff', 1, 'left', null);
-  G.hits.push({ x, y, w, h, fn: openPack });
+  G.hits.push({ x, y, w, h, fn: () => openPack(pi) });
 }
 
 
@@ -3905,7 +4104,7 @@ function menuItems() {
   const m = [['DAILY RACE', () => { G.mode = 'daily'; startRace(); }]];
   if (typeof openCareer === 'function') m.push(['CAREER', openCareer]);
   m.push(['WEEKLY', () => { G.mode = 'weekly'; startRace(); }], ['MISSIONS', openMissions]);
-  m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage], ['SUPERCARS', openPack]);
+  m.push(['FREE RUN', openFree], ['ONLINE RACE', showNet], ['GARAGE', openGarage], ['CAR PACKS', () => openPack()]);
   if (typeof openProfile === 'function') m.push(['PROFILE', openProfile]);
   m.push(['LEADERBOARD', lbOpen], ['SETTINGS', openSettings]);
   return m;
