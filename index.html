@@ -586,6 +586,36 @@ function genBeacon() {
   for (let y = 12; y < 40; y += 6) R(g, 3, y, 6, 2, '#e8c83a');
   return c;
 }
+function genTyres() {
+  const [c, g] = mk(40, 30);
+  for (const [x, y] of [[2, 14], [14, 14], [26, 14], [8, 2], [20, 2]]) {
+    R(g, x + 1, y, 10, 13, '#18161c'); R(g, x, y + 1, 12, 11, '#18161c'); R(g, x + 3, y + 3, 6, 7, '#3a3a44'); R(g, x + 4, y + 4, 4, 5, '#18161c');
+    R(g, x + 1, y + 1, 10, 1, '#4a4a54'); R(g, x, y + 6, 12, 1, y ? '#e83a3a' : '#f4f4f4');
+  }
+  return c;
+}
+function genCone() { const [c, g] = mk(12, 16); for (let y = 0; y < 13; y++) { const w = 2 + (y >> 1); R(g, 6 - w / 2, y, w, 1, (y > 4 && y < 8) ? '#f8f8f8' : '#ff6a1a'); } R(g, 0, 13, 12, 3, '#ff6a1a'); return c; }
+function genJumpSign() {
+  const [c, g] = mk(40, 50);
+  R(g, 18, 26, 4, 24, '#6a6a76');
+  R(g, 2, 2, 36, 26, '#1a1a20'); R(g, 4, 4, 32, 22, '#ffd23a');
+  for (let i = 0; i < 9; i++) R(g, 20 - i, 7 + i, 1 + i * 2, 1, '#1a1a20');
+  R(g, 17, 16, 6, 7, '#1a1a20');
+  return c;
+}
+function genFlagP() {
+  const [c, g] = mk(26, 56);
+  R(g, 2, 0, 2, 56, '#c8c8d4');
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) R(g, 4 + x * 4, 2 + y * 4, 4, 4, (x + y) % 2 ? '#14121e' : '#f4f4f4');
+  return c;
+}
+function genStand(seed) {
+  const rng = mulberry32(seed), [c, g] = mk(90, 46);
+  R(g, 0, 10, 90, 36, '#5a6070'); R(g, 0, 6, 90, 4, '#c0381e');
+  for (let r = 0; r < 6; r++) { R(g, 2, 12 + r * 5, 86, 1, '#3a3e4a'); for (let x = 3; x < 87; x += 3) if (rng() < 0.8) R(g, x, 13 + r * 5, 2, 3, ['#ffd23a', '#e83a3a', '#2a7ae8', '#ffffff', '#3ac85a', '#ff8ad8'][(rng() * 6) | 0]); }
+  for (const x of [0, 44, 86]) R(g, x, 0, 4, 46, '#3a3e4a');
+  return c;
+}
 function genPalm(seed) {
   const rng = mulberry32(seed), [c, g] = mk(52, 84);
   let topX = 0, topY = 22;
@@ -685,6 +715,8 @@ function buildSprites() {
   addSpr('bushA', genBush(['#7a2a10', '#b8501e', '#e8903a'], 204)); addSpr('pumpkin', genPumpkin(205));
   addSpr('deadtree', genDeadTree(211), true); addSpr('lavarock', genLavaRock(212)); addSpr('rockV', genRock(['#141016', '#2e262c', '#4e4248'], false, 213));
   addSpr('rockM', genRock(['#4a4a54', '#7a7a86', '#acacb8'], false, 221)); addSpr('dish', genDish(), true); addSpr('dome', genDome()); addSpr('beacon', genBeacon());
+  addSpr('tyres', genTyres()); addSpr('cone', genCone()); addSpr('jumpsign', genJumpSign(), true); addSpr('flagP', genFlagP(), true);
+  addSpr('stand1', genStand(301)); addSpr('stand2', genStand(302), true);
   addSpr('gantry', genGantry('DAILY DASH', '#ffd23a', '#c0381e'));
   addSpr('checkpoint', genGantry('CHECKPOINT', '#7affa8', '#1a6a3a'));
 }
@@ -725,7 +757,7 @@ const THEMES = [
     grip: 0.96, offGrip: 0.7, offRR: 22, weather: 'ash', laps: 2, lapSegs: 880,
     sky: ['#1e0a16', '#4a1420', '#86261e', '#c8502a', '#ec8a46'], fog: '#7a3226',
     road: { roadL: '#423c44', roadD: '#3a343c', rumL: '#f4d8a8', rumD: '#c83a1a', lane: '#ffb040', grassL: '#2c2428', grassD: '#251e22' },
-    layout: { straight: 2, sweep: 2, sharp: 3, sbend: 2, chicane: 1, hill: 3, hillCurve: 3 }, curve: [3, 5.5], hill: 3400,
+    layout: { straight: 2, sweep: 2, sharp: 3, sbend: 2, chicane: 1, hill: 3, hillCurve: 3, ramp: 1 }, curve: [3, 5.5], hill: 3400,
     scenery: [['deadtree', 4, 2.2], ['deadtree_m', 3, 2.2], ['lavarock', 4, 2.0], ['rockV', 4, 2.2]], density: 0.2 },
   { id: 'autumn', traffic: 16, name: 'MAPLE HOLLOW', blurb: 'GOLDEN LANES. WET LEAVES SLIDE',
     grip: 0.94, offGrip: 0.78, offRR: 14, weather: null, laps: 2, lapSegs: 920,
@@ -737,9 +769,16 @@ const THEMES = [
     grip: 0.76, offGrip: 0.66, offRR: 12, weather: null, laps: 2, lapSegs: 900,
     sky: ['#000004', '#03030c', '#080818', '#121226'], fog: '#1a1a28',
     road: { roadL: '#56566a', roadD: '#505064', rumL: '#e8e8f0', rumD: '#2a7ae8', lane: '#8ae8ff', grassL: '#8a8a94', grassD: '#80808a' },
-    layout: { straight: 3, sweep: 3, sharp: 1, sbend: 2, hill: 4, hillCurve: 2 }, curve: [1.5, 4.5], hill: 4200,
-    scenery: [['rockM', 6, 2.2], ['dish', 2, 2.2], ['dish_m', 1, 2.2], ['dome', 2, 2.6], ['beacon', 2, 1.8]], density: 0.14, space: true }
+    layout: { straight: 3, sweep: 3, sharp: 1, sbend: 2, hill: 4, hillCurve: 2, ramp: 2 }, curve: [1.5, 4.5], hill: 4200,
+    scenery: [['rockM', 6, 2.2], ['dish', 2, 2.2], ['dish_m', 1, 2.2], ['dome', 2, 2.6], ['beacon', 2, 1.8]], density: 0.14, space: true, ramps: 1 },
+  { id: 'park', traffic: 4, name: 'JUMP PARK', blurb: 'RAMPS, AIR TIME, BIG LANDINGS',
+    grip: 1.0, offGrip: 0.8, offRR: 12, weather: null, laps: 2, lapSegs: 860,
+    sky: ['#2a6ad8', '#4a8ae8', '#7ab4f0', '#bcdcf8'], fog: '#cfe4f4',
+    road: { roadL: '#8a8a94', roadD: '#82828c', rumL: '#ffffff', rumD: '#e83a3a', lane: '#ffd23a', grassL: '#4ab84e', grassD: '#42ac46' },
+    layout: { straight: 1, ramp: 5, sweep: 2, sbend: 1, hill: 1 }, curve: [2, 4], hill: 1400,
+    scenery: [['tyres', 5, 1.6], ['cone', 3, 1.0], ['flagP', 3, 2.0], ['stand1', 3, 3.4], ['stand2', 3, 3.4]], density: 0.28, park: true }
 ];
+const DAILY_N = 8;          // the daily rotation: the first 8 places (the Jump Park is for Free Run, Career and the weekly)
 const NT = THEMES.length;
 const LAUNCH_DAY = Date.UTC(2026, 11, 13) / 864e5;
 const TRAFFIC_MUL = [0, 0.5, 1, 1.8], TRAFFIC_NAMES = ['OFF', 'LIGHT', 'NORMAL', 'HEAVY'];
@@ -790,6 +829,14 @@ function buildTrack(key, themeIdx, trafficLv) {
     else if (kind === 'sbend') { const d = sgn(), c1 = curveMag(rng() < 0.5); if (c1 > 4) warn.push([segs.length, d * c1]); road(15, 20, 15, d * c1, lastY); road(15, 20, 15, -d * curveMag(false), lastY); }
     else if (kind === 'chicane') { const d = sgn(); warn.push([segs.length, d * 5]); road(8, 8, 8, d * 5.5, lastY); road(8, 8, 8, -d * 5.5, lastY); }
     else if (kind === 'hill') road(30, rnd(10, 40) | 0, 30, 0, newHeight());
+    else if (kind === 'ramp') {
+      const y0 = lastY, H = rnd(300, 520) * (th.park ? 1.2 : 1), up = 9 + (rng() * 3 | 0);
+      road(0, 18, 0, 0, y0);
+      const sgn0 = segs.length; for (let k = 0; k < 4; k++) segs[sgn0 - 17 + k * 4].sprites.push({ spr: k % 2 ? 'jumpsign_m' : 'jumpsign', offset: k % 2 ? 1.4 : -1.4, scale: 1.2, collide: true });
+      for (let k = 1; k <= up; k++) { add(0, y0 + H * k / up); segs[segs.length - 1].ramp = true; }
+      add(0, y0 + H * 0.35); add(0, y0); segs[segs.length - 1].gap = true; segs[segs.length - 2].gap = true;
+      road(0, 36, 0, 0, y0);
+    }
     else if (kind === 'hillCurve') { const c = sgn() * curveMag(rng() < 0.4); if (Math.abs(c) > 4.2) warn.push([segs.length, c]); road(25, rnd(20, 45) | 0, 25, c, newHeight()); }
   }
   road(35, 15, 35, 0, 0);                           // back down to the start height
@@ -950,6 +997,18 @@ function layerCanvases(th) {
     const [n, ng] = mk(L, 34), hts = ridge(rng, L, 8);
     for (let x = 0; x < L; x++) { const jag = (x * 5) % 7 < 2 ? 2 : 0, top = Math.round(16 + hts[x]) - jag; for (let y = top; y < 34; y++) P(ng, x, y, y === top ? '#c8502a' : y - top < 3 ? '#3a262a' : '#1e1418'); }
     out.near = n;
+  } else if (th.id === 'park') {
+    const [s, sg] = mk(L, 60);
+    for (let i = 0; i < 7; i++) { const x = rng() * L, y = 8 + rng() * 28; blob(sg, x, y, 14 + rng() * 10, 5, ['#dce8f4', '#eef4fa', '#ffffff'], rng); }
+    out.sky = s;
+    const [f, fg] = mk(L, 56);
+    for (let x = 0; x < L; x++) { const top = 18 + ((x / 60 | 0) % 3) * 3; for (let y = top; y < 56; y++) P(fg, x, y, y < top + 2 ? '#c0381e' : ((x + y) % 3 === 0 && rng() < 0.6) ? ['#ffd23a', '#e83a3a', '#2a7ae8', '#ffffff'][(rng() * 4) | 0] : '#6a7080'); }
+    for (let x = 30; x < L; x += 140) { R(fg, x, 0, 3, 56, '#4a4e5a'); R(fg, x - 5, 0, 13, 5, '#2a2e3a'); for (let k = 0; k < 4; k++) R(fg, x - 4 + k * 3, 1, 2, 3, '#fffbe0'); }
+    out.far = f;
+    const [n, ng] = mk(L, 26);
+    const bc = ['#e83a3a', '#2a7ae8', '#ffd23a', '#3ac85a', '#ff8ad8', '#ffffff'];
+    for (let x = 0; x < L; x++) { for (let y = 12; y < 26; y++) P(ng, x, y, y < 14 ? '#3a3e4a' : y < 20 ? bc[(x / 26 | 0) % bc.length] : '#2a2e38'); if (x % 26 < 2) for (let y = 12; y < 20; y++) P(ng, x, y, '#ffffff'); }
+    out.near = n;
   } else if (th.id === 'autumn') {
     const [s, sg] = mk(L, 60);
     for (let i = 0; i < 6; i++) { const x = rng() * L, y = 8 + rng() * 30; blob(sg, x, y, 14 + rng() * 10, 5, ['#e8d4c0', '#f6ece0', '#ffffff'], rng); }
@@ -1032,6 +1091,11 @@ function drawRoadRows(seg, p1, p2, fogLv, maxY, th) {
     ctx.fillStyle = rum;
     const lx = Math.round(x - w - r), rx = Math.round(x + w);
     ctx.fillRect(lx, y, Math.round(x - w) - lx, 1); ctx.fillRect(rx, y, Math.round(x + w + r) - rx, 1);
+    if (seg.ramp) {
+      const st = Math.max(2, w / 5);
+      for (let k = 0, xx = x - w; xx < x + w; xx += st, k++) { ctx.fillStyle = k % 2 ? '#1a1a20' : '#ffd23a'; ctx.fillRect(Math.round(xx), y, Math.ceil(st), 1); }
+      continue;
+    }
     if (seg.start) {
       const bl = Math.max(2, w / 6), row = Math.floor((p1.screen.y - y) / Math.max(1, dy / 2));
       for (let k = 0, xx = x - w; xx < x + w; xx += bl, k++) { ctx.fillStyle = (k + row) % 2 ? '#f4f4f4' : '#1a1a20'; ctx.fillRect(Math.round(xx), y, Math.ceil(bl), 1); }
@@ -1078,7 +1142,7 @@ function render() {
   ctx.fillStyle = art.fog[4].grassD; ctx.fillRect(0, HORIZON + 4 + vshift, W, H);
   // road, near to far
   let maxY = H, x = 0, dx = -(base.curve * basePct);
-  const camX = p.x * ROAD_W, camY = playerY + CAM_H;
+  const camX = p.x * ROAD_W, camY = playerY + CAM_H + (p.air || 0) * UNITS_PER_M * 0.55;
   for (let n = 0; n < DRAW_DIST; n++) {
     const seg = tr.segs[(base.index + n) % N], looped = seg.index < base.index;
     const loopZ = looped ? tr.length : 0;
@@ -1211,7 +1275,9 @@ function drawPlayer(pSeg) {
   if (p.off && p.v > 3) bob = (Math.random() < 0.5 ? -1 : 0);
   else if (p.v > 20 && (Math.floor(p.travel / 140) & 1)) bob = -1 * (p.v > 45 ? 1 : 0);
   const shakeX = p.shake > 0 ? Math.round((Math.random() - 0.5) * 6 * p.shake) : 0;
-  const x = Math.round(W / 2 - sp.w / 2) + shakeX, y = H - 3 - sp.gy + bob;
+  const lift = Math.round(clamp((p.air || 0) * 7, 0, 46));
+  const x = Math.round(W / 2 - sp.w / 2) + shakeX, y = H - 3 - sp.gy + bob - lift;
+  if (lift > 1) { const sw = Math.round(sp.bw * (1 - lift / 120)); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(Math.round(W / 2 - sw / 2), H - 5, sw, 3); ctx.fillRect(Math.round(W / 2 - sw / 2) + 2, H - 6, sw - 4, 5); }
   ctx.drawImage(sp.img, x, y);
   p.carScreen = { x: x + sp.w / 2, y: y + sp.gy, hw: sp.bw / 2 };
   if (isNight()) {
@@ -1287,6 +1353,7 @@ function drawHUD() {
   drawPos();
   drawMinimap();
   drawMirror();
+  drawAirDrift();
 }
 
 /* ---------- rear-view mirror: the road behind, with every car within about 250 m ---------- */
@@ -1378,6 +1445,7 @@ function drawTouchCluster() {
   drawMenuBox();
   drawMinimap();
   drawMirror();
+  drawAirDrift();
 }
 
 /* ---------- 7. driving physics ----------
@@ -1388,7 +1456,7 @@ function drawTouchCluster() {
    grip*g, so a car that runs out of grip slides wide. */
 const player = { pos: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, carScreen: null };
 function resetPlayer() {
-  Object.assign(player, { x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
+  Object.assign(player, { h: undefined, vz: 0, air: 0, airT: 0, x: 0, vy: 0, v: 0, gear: 1, rpm: IDLE, shiftT: 0, steer: 0, steerV: 0, slide: 0, slideDir: 0, off: false, travel: 0, lap: 0, shake: 0, brake: 0, throttle: 0, crashT: 0, boost: 0, dmg: 0, spinT: 0, bumpT: 0 });
   player.pos = ((4 * SEG_L - SEG_L * 0.6 - PLAYER_Z) % G.track.length + G.track.length) % G.track.length;
 }
 function engineForce(car, v, gear, thr) {
@@ -1424,11 +1492,50 @@ function gearbox(car, p, dt, thr) {
   const target = Math.max(IDLE, rpmAt(p.gear), IDLE + thr * 2200 * (p.v < 3 ? 1 : 0.3));
   p.rpm = damp(p.rpm, Math.min(REDLINE, target), 11, dt);
 }
+/* jumps: the car keeps its own height; when the road drops away faster than gravity can pull, it flies */
+function airStep(p, rh, slope, dt, th) {
+  const gv = 9.81 * (th.space ? 0.45 : 1);
+  if (p.air <= 0.05) {
+    const pred = p.h + p.vz * dt - 0.5 * gv * dt * dt;      // where the car would be if nothing held it down
+    if (pred > rh + 0.05 && p.v > 8) { p.h = pred; p.vz = Math.min(p.vz, th.space ? 8 : 11) - gv * dt; p.air = p.h - rh; p.airT = 0; return; }
+    p.vz = clamp((rh - p.h) / dt, -40, 40); p.h = rh; p.air = 0; return;
+  }
+  p.vz -= gv * dt; p.h += p.vz * dt; p.airT = (p.airT || 0) + dt;
+  if (p.h <= rh) {
+    const hit = p.vz - p.v * slope;
+    p.h = rh; p.air = 0;
+    landed(p, hit, p.airT); p.vz = p.v * slope;
+  } else p.air = p.h - rh;
+}
+function driftStep(dt) {
+  const p = player;
+  if ((p.air || 0) < 0.05 && !p.off && p.slide > 0.3 && p.v > 18 && !(p.spinT > 0)) { G.driftCur += p.slide * p.v * dt * 12 * (1 + Math.min(2, G.driftT * 0.25)); G.driftT += dt; G.driftHold = 0.6; }
+  else if (G.driftCur > 0) { G.driftHold -= dt; if (G.driftHold <= 0) bankDrift(); }
+  if (G.airFlash > 0) G.airFlash -= dt;
+  if (G.driftFlash > 0) G.driftFlash -= dt;
+}
+function bankDrift() { const pts = Math.round(G.driftCur); G.driftCur = 0; G.driftT = 0; if (pts < 30) return; G.drift += pts; G.driftFlash = 1.2; G.driftLast = pts; beep(660, 0.06, 0.08); setTimeout(() => beep(990, 0.1, 0.08), 60); }
+function drawAirDrift() {
+  if (G.state !== 'race') return;
+  if (G.driftCur > 0) text(ctx, 'DRIFT ' + Math.round(G.driftCur) + (G.driftT > 2 ? ' X' + (1 + Math.min(2, G.driftT * 0.25)).toFixed(1) : ''), W / 2, 80, (G.clock * 8 | 0) % 2 ? '#ff8ad8' : '#ffffff', 1, 'center');
+  else if (G.driftFlash > 0) text(ctx, '+' + G.driftLast + ' DRIFT', W / 2, 80, '#ff8ad8', 1, 'center');
+  if ((player.air || 0) > 0.4) text(ctx, 'AIR ' + (player.airT || 0).toFixed(1) + 'S', W / 2, 62, '#9ad8ff', 2, 'center');
+  else if (G.airFlash > 0) text(ctx, 'AIR ' + G.airLast.toFixed(1) + 'S!', W / 2, 62, '#9ad8ff', 2, 'center');
+}
+function landed(p, hit, t) {
+  if (SIM) return;
+  if (hit < -4) { p.shake = Math.min(1, -hit / 14); if (OPT.vibe && navigator.vibrate) try { navigator.vibrate(30); } catch (e) { } beep(70, 0.18, 0.2, 'triangle'); }
+  if (hit < -9) p.v *= 0.94;                                   // a heavy landing scrubs speed
+  const cs = p.carScreen;
+  if (cs) for (let i = 0; i < 10; i++) puff(cs.x + (Math.random() - 0.5) * cs.hw * 2, cs.y, i % 2 ? '#d8d0c0' : '#ffd860', (Math.random() - 0.5) * 60, 10 + Math.random() * 20, 0.5, 2);
+  if (G.state === 'race' && t > 0.35) { G.airTotal += t; G.airBest = Math.max(G.airBest, t); G.airFlash = 1.2; G.airLast = t; }
+}
 function driveStep(dt, inp) {
   const car = G.car, p = player, th = THEMES[G.theme], tr = G.track;
   const m = car.mass, g = 9.81;
   const zc = p.pos + PLAYER_Z, seg = tr.segs[Math.floor(zc / SEG_L) % tr.N];
-  p.off = Math.abs(p.x) > 1.06;
+  const flying = (p.air || 0) > 0.05;
+  p.off = Math.abs(p.x) > 1.06 && !flying;
   const surfGrip = th.grip * wxGrip() * (p.off ? th.offGrip : 1);
   const avail = car.grip * surfGrip * g;
   // steering: slewed keyboard input, slower hands at speed (as in Midnight Metro)
@@ -1442,25 +1549,26 @@ function driveStep(dt, inp) {
   const thr = inp.throttle, brk = inp.brake;
   p.throttle = thr; p.brake = brk;
   gearbox(car, p, dt, thr);
-  let Fd = engineForce(car, p.v, p.gear, thr);
+  let Fd = flying ? 0 : engineForce(car, p.v, p.gear, thr);
   if (p.shiftT > 0) Fd *= 0.2;
   Fd = Math.min(Fd, avail * m * (car.launch || 0.62));     // rear-drive cars squat and put more down
-  const Fb = Math.min(brk * car.brake * g * m, avail * m * 1.05);
+  const Fb = flying ? 0 : Math.min(brk * car.brake * g * m, avail * m * 1.05);
   const drag = 0.408 * car.drag * p.v * p.v;
   const rr = 0.014 * m * g * (p.off ? th.offRR * car.off : 1);
   const eb = thr === 0 ? m * g * 0.045 * clamp(p.v / 8, 0, 1) : 0;
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG_L;
-  const grade = m * g * Math.sin(Math.atan(slope)) * 0.6;
+  const grade = flying ? 0 : m * g * Math.sin(Math.atan(slope)) * 0.6;
   // lateral
   const kappa = seg.curve * CURVE_K;
   const cent = kappa * p.v * p.v;                               // what the corner asks for
   const demand = p.steer * avail * 1.15 * car.steer * Math.min(1, p.v / 10);
-  const tyre = clamp(demand, -avail, avail);
+  const tyre = flying ? demand * 0.08 : clamp(demand, -avail, avail);
   const aLat = tyre - cent;
   const over = Math.max(Math.abs(demand) - avail * 0.92, Math.abs(cent) - avail * 0.92);
   const slideT = clamp(over / (avail * 0.35), 0, 1) * clamp(p.v / 14, 0, 1);
   p.slide = damp(p.slide, slideT, 8, dt);
   p.slideDir = Math.sign(aLat) || p.slideDir;
+  if (flying) p.slide = damp(p.slide, 0, 8, dt);
   const scrub = p.slide * m * 2.2;
   // boost pads
   if (seg.boost !== undefined && Math.abs(p.x - seg.boost) < 0.28 && (p.boost || 0) < 1.2) { if (!(p.boost > 0)) sfxBoost(); p.boost = 1.6 * (car.boostK || 1); }
@@ -1473,14 +1581,17 @@ function driveStep(dt, inp) {
   p.x += p.vy / ROAD_HALF_M * dt;
   if (Math.abs(p.x) > 3) { p.x = Math.sign(p.x) * 3; p.vy = 0; }
   const ds = p.v * UNITS_PER_M * dt;
+  const roadH = z => { const sg = tr.segs[Math.floor(z / SEG_L) % tr.N], t = (z % SEG_L) / SEG_L; return lerp(sg.p1.world.y, sg.p2.world.y, t) / UNITS_PER_M; };
+  if (p.h === undefined || p.resetH) { p.h = roadH(zc); p.vz = 0; p.air = 0; p.resetH = false; }
   p.pos = (p.pos + ds) % tr.length; p.travel += ds;
+  airStep(p, roadH((p.pos + PLAYER_Z) % tr.length), slope, dt, th);
   G.bgX += seg.curve * p.v * dt * 0.9;
   // collisions with roadside things on this and the next segment
   const carHalf = 32 * SPR_UNIT / ROAD_W;
   for (const sg of [seg, tr.segs[(seg.index + 1) % tr.N]]) for (const s of sg.sprites) {
     if (!s.collide) continue;
     const img = SPR[s.spr], half = (s.wall ? 1.1 : 0.4) * img.width * SPR_UNIT * s.scale / ROAD_W / 2;
-    if (Math.abs(p.x - s.offset) < carHalf + half) { crash(s); break; }
+    if (Math.abs(p.x - s.offset) < carHalf + half && (p.air || 0) < 2) { crash(s); break; }
   }
   // rear-ending traffic
   const tt = trafficTime(), pz = (p.pos + PLAYER_Z) % tr.length;
@@ -1491,7 +1602,7 @@ function driveStep(dt, inp) {
     const pd = c.pd; c.pd = dz;
     // near miss: we just went past it, closer than a normal lane change but without touching
     if (!hit && G.state === 'race' && pd > 0 && dz <= 0 && dz > -800 && Math.abs(p.x - c.lane) < 0.54 && Math.abs(p.x - c.lane) >= 0.4) nearMiss();
-    if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9) {
+    if (!hit && dz > -60 && dz < 330 && Math.abs(p.x - c.lane) < 0.4 && p.v > c.v * 0.9 && (p.air || 0) < 1.1) {
       hit = true;
       impact(clamp((p.v - c.v) / 22, 0.15, 0.9), p.x >= c.lane ? -1 : 1, PAINTS[c.paint]);
       c.hitT = 0.8; c.hitSide = p.x >= c.lane ? -1 : 1;
@@ -1532,6 +1643,7 @@ function impact(k, side, otherPaint) {
   p.shake = Math.max(p.shake, (0.45 + k * 0.8) * (OPT.shake ? 1 : 0));
   p.dmg = Math.min(1, (p.dmg || 0) + 0.12 + k * 0.32);
   G.crashN = (G.crashN | 0) + 1;
+  if (G.driftCur > 0) { G.driftCur = 0; G.driftT = 0; note('DRIFT LOST'); }
   if (p.dmg >= 0.99 && !SAVE.st.wrecked) { SAVE.st.wrecked = 1; achCheck(); }
   if (k > 0.55) p.spinT = 0.35 + k * 0.35;
   G.hitFlash = 0.06 + 0.1 * k;
@@ -1770,7 +1882,7 @@ function saveOpt() { store('dd.opt', JSON.stringify(OPT)); }
 const spdVal = ms => Math.round(ms * (OPT.mph ? 2.23694 : 3.6)), spdUnit = () => OPT.mph ? 'MPH' : 'KM/H';
 const G = {
   state: 'title', theme: 0, track: null, car: CARS[2], paint: 0, carIdx: 2, muted: load('dd.muted') === '1',
-  menu: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
+  menu: 0, drift: 0, driftCur: 0, driftT: 0, driftHold: 0, driftFlash: 0, driftLast: 0, airTotal: 0, airBest: 0, airFlash: 0, airLast: 0, hornCd: 0, achQ: [], achT: 0, pSel: 0, crashN: 0, topV: 0, rivals: [], careerIdx: 0, cSel: 0, freeRivals: 0, place: 0, careerResult: null, hits: [], name: '', postOn: load('dd.post') !== '0', ghostTop: null, fRow: 0, gRow: 0, gCar: 1, gPaint: 0, gDecal: 0, parT: 0, freeMedals: null, freeTheme: 0, freeLaps: 2, freeTraffic: 2, freeWeather: 0, weather: 0, trafficLv: 2, decal: 0, flash: 0, earned: 0, earnItems: [], medalT: null, medal: 0, snd: 0, musicOff: false, ghostOn: load('dd.ghostOn') !== '0', note: '', noteT: 0, nmCount: 0, nmCombo: 0, nmT: 0, nmFlash: 0, copyT: 0, pauseSel: 0, pauseFrom: 'race', freeCode: 'AAAA', mode: 'daily', laps: 2, raceTime: 0, raceDist: 0, raceLen: 1, best: null,
   countdown: 0, lapTimes: [], lapStart: 0, lapFlash: 0, lapMsg: '', clock: 0, bgX: 0, newBest: false, stats: {}, garageSel: 0, garagePaint: 0
 };
 function today() {
@@ -1778,7 +1890,7 @@ function today() {
   const day = Date.UTC(y, m, dd) / 864e5, n = day - LAUNCH_DAY;
   const ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
   const r = mulberry32(hashStr('CAR-' + ymd))();                 // the daily twist: half the days, everyone drives the same car
-  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % NT, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
+  return { ymd, num: n + 1, theme: n < 3 ? ((n % 5) + 5) % 5 : n % DAILY_N, car: r < 0.5 ? -1 : Math.floor(r * 1000) % CARS.length };
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.random() * A.length | 0]; return s; }
 function trackKey() { return G.mode === 'daily' ? 'DAILY-' + today().ymd : G.mode === 'room' ? 'ROOM-' + NET.code + '-' + G.netCfg.rid : G.mode === 'preview' ? 'PREVIEW-' + G.previewCfg.theme : G.mode === 'career' ? 'CAREER-' + G.careerIdx : G.mode === 'weekly' ? 'WEEK-' + weekly().id : 'FREE-' + G.freeCode; }
@@ -1827,7 +1939,7 @@ function startRace() {
   G.medal = 0; G.medalUp = 0; G.earned = 0; G.earnItems = [];
   G.tipsOn = !G.online && OPT.tips && !load('dd.tut'); G.tipDone = {}; G.tip = ''; G.tipT = 0; G.tipGap = 0;
   G.rec = { d: [0], x: [Math.round(player.x * 100) / 100] }; G.recT = 0.1;
-  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.weekWin = false; G.weekFirstWin = false;
+  G.nmCount = 0; G.nmCombo = 0; G.nmT = 0; G.nmFlash = 0; G.streakUp = 0; G.copyT = 0; G.crashN = 0; G.topV = 0; G.raceBadge = 0; G.drift = 0; G.driftCur = 0; G.driftT = 0; G.driftHold = 0; G.driftFlash = 0; G.airTotal = 0; G.airBest = 0; G.airFlash = 0; G.weekWin = false; G.weekFirstWin = false;
   for (const c of G.track.traffic) c.pd = undefined;
   parts.length = 0;
   beep(440, 0.12, 0.15);
@@ -1898,6 +2010,7 @@ function update(dt) {
     G.raceTime += dt;
     G.raceDist += player.travel - before;
     if (player.v > G.topV) G.topV = player.v;
+    driftStep(dt);
     if (G.rivals.length) rivalsStep(dt);
     if (!G.online) { G.recT -= dt; if (G.recT <= 1e-9) { G.recT += 0.1; G.rec.d.push(Math.round(G.raceDist)); G.rec.x.push(Math.round(player.x * 100) / 100); } }
     const lapNow = Math.floor((G.raceDist - SEG_L * 0.6) / G.track.length) + 1;
@@ -2452,7 +2565,7 @@ function nextTrackIn() {
 }
 
 /* share: a short text result with emoji, copied to the clipboard */
-const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃', volcano: '🌋', autumn: '🍂', moon: '🌙' };
+const THEME_EMOJI = { snow: '❄️', desert: '🏜️', coast: '🌅', forest: '🌲', city: '🌃', volcano: '🌋', autumn: '🍂', moon: '🌙', park: '🚀' };
 const titleCase = s => s.split(' ').map(w => w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ');
 function ordinal(n) { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
 function shareText() {
@@ -2534,6 +2647,7 @@ const SONGS = {
   desert: { bpm: 112, root: 64, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 6, 0], kick: [0, 6, 8] },
   coast:  { bpm: 118, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [5, 3, 0, 4], kick: [0, 8, 10] },
   forest: { bpm: 148, root: 67, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 3], kick: [0, 8] },
+  park:   { bpm: 150, root: 64, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], kick: [0, 4, 8, 12] },
   city:   { bpm: 126, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], kick: [0, 3, 8, 11] },
   volcano:{ bpm: 144, root: 55, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], kick: [0, 4, 8, 12] },
   autumn: { bpm: 122, root: 62, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 4], kick: [0, 8, 11] },
@@ -2628,7 +2742,7 @@ function loadSave() {
     decals: Array.isArray(s.decals) ? s.decals.filter(v => Number.isInteger(v) && v >= 0 && v < DECALS.length) : [0],
     up: {}, paid: (s.paid && typeof s.paid === 'object') ? s.paid : {}, medals: (s.medals && typeof s.medals === 'object') ? s.medals : {},
     career: (s.career && typeof s.career === 'object') ? s.career : {},
-    ach: (s.ach && typeof s.ach === 'object') ? s.ach : {}, st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
+    ach: (s.ach && typeof s.ach === 'object') ? s.ach : {}, st: Object.assign({ races: 0, wins: 0, km: 0, top: 0, close: 0, combo: 0, crashes: 0, earned: 0, streak: 0, themes: {}, online: 0, clean: 0, wrecked: 0, storm: 0, night: 0, weekly: 0, drift: 0, air: 0 }, (s.st && typeof s.st === 'object') ? s.st : {})
   };
   for (const id of ids) { const u = s.up && s.up[id]; if (u) out.up[id] = { e: clamp(u.e | 0, 0, 3), g: clamp(u.g | 0, 0, 3), b: clamp(u.b | 0, 0, 3) }; }
   for (const req of ['pip', 'aster']) if (!out.cars.includes(req)) out.cars.push(req);
@@ -2678,6 +2792,9 @@ function awardCoins() {
     }
     if (G.nmCount) add('CLOSE CALLS', Math.min(60, G.nmCount * 3));
   }
+  if (G.driftCur > 0) bankDrift();
+  if (G.drift >= 250) add('DRIFT', Math.min(80, Math.floor(G.drift / 250) * 5));
+  if (G.airTotal >= 1) add('AIR TIME', Math.min(60, Math.round(G.airTotal * 6)));
   if (G.raceBadge) items.push(['BADGE', G.raceBadge]);     // badges won mid-race were paid when they popped up
   G.earnItems = items; G.earned = items.reduce((a, b) => a + b[1], 0);
   SAVE.coins += G.earned - (G.raceBadge | 0); SAVE.st.earned += G.earned; pruneSave(); saveGame();
@@ -3358,10 +3475,12 @@ const ACH = [
   ['wrecked', 'SCRAP METAL', 'WRECK YOUR CAR COMPLETELY', 25, st => st.wrecked >= 1],
   ['speed', 'TWO HUNDRED', 'HIT 200 KM/H (124 MPH)', 40, st => st.top >= 200],
   ['km100', 'ROAD TRIP', 'DRIVE 100 KM IN TOTAL', 100, st => st.km >= 100],
-  ['places', 'GLOBETROTTER', 'FINISH A RACE IN ALL 8 PLACES', 120, st => Object.keys(st.themes).length >= NT],
+  ['places', 'GLOBETROTTER', 'FINISH A RACE IN EVERY PLACE', 120, st => Object.keys(st.themes).length >= NT],
   ['online', 'GOOD SPORT', 'FINISH AN ONLINE RACE', 40, st => st.online >= 1],
   ['weather', 'STORM CHASER', 'FINISH A RACE IN A STORM AND ONE AT NIGHT', 60, st => st.storm >= 1 && st.night >= 1],
   ['collector', 'COLLECTOR', 'OWN 4 CARS', 100, () => SAVE.cars.length >= 4],
+  ['drift', 'SIDEWAYS', 'SCORE 3000 DRIFT POINTS IN ONE RACE', 80, st => st.drift >= 3000],
+  ['air', 'FREQUENT FLYER', 'STAY IN THE AIR FOR 2 SECONDS', 60, st => st.air >= 2],
   ['rich', 'BIG EARNER', 'EARN 2000 COINS IN TOTAL', 100, st => st.earned >= 2000]
 ];
 function recordRace() {
@@ -3374,6 +3493,7 @@ function recordRace() {
   if (G.mode === 'weekly' && G.weekWin) st.weekly++;
   if (!G.crashN && G.laps >= 2) st.clean++;
   if (G.weather === 2) st.storm++;
+  st.drift = Math.max(st.drift, Math.round(G.drift)); st.air = Math.max(st.air, Math.round(G.airBest * 10) / 10);
   if (G.weather === 1 || THEMES[G.theme].id === 'city') st.night++;
   saveGame(); achCheck();
 }
@@ -3419,10 +3539,10 @@ function drawProfile() {
   text(ctx, G.name, 86, 8, '#ffffff', 1);
   drawCoins(W - 5, 6, SAVE.coins, 'right');
   const lines = [['RACES', st.races], ['WINS', st.wins], ['DISTANCE', (OPT.mph ? Math.round(st.km * 0.6214 * 10) / 10 + ' MI' : Math.round(st.km * 10) / 10 + ' KM')], ['TOP SPEED', spdVal(st.top / 3.6) + ' ' + spdUnit()],
-    ['GOLD MEDALS', golds()], ['CLOSE CALLS', st.close], ['BEST COMBO', 'X' + st.combo], ['CRASHES', st.crashes], ['BEST STREAK', st.streak + ' DAYS'], ['COINS EARNED', st.earned], ['CAREER', Object.keys(SAVE.career).length + '/' + CAREER.length], ['PLACES', Object.keys(st.themes).length + '/' + NT]];
+    ['GOLD MEDALS', golds()], ['CLOSE CALLS', st.close], ['BEST COMBO', 'X' + st.combo], ['CRASHES', st.crashes], ['BEST STREAK', st.streak + ' DAYS'], ['COINS EARNED', st.earned], ['BEST DRIFT', st.drift], ['BEST AIR', st.air + 'S'], ['CAREER', Object.keys(SAVE.career).length + '/' + CAREER.length], ['PLACES', Object.keys(st.themes).length + '/' + NT]];
   panel(4, 20, 112, 142, 0.6);
   text(ctx, 'STATS', 60, 24, '#9ad8ff', 1, 'center');
-  lines.forEach(([k, v], i) => { const y = 35 + i * 10; text(ctx, k, 9, y, '#9aa0c0', 1); text(ctx, String(v), 111, y, '#ffffff', 1, 'right'); });
+  lines.forEach(([k, v], i) => { const y = 33 + i * 9; text(ctx, k, 9, y, '#9aa0c0', 1); text(ctx, String(v), 111, y, '#ffffff', 1, 'right'); });
   const rows = Math.ceil(ACH.length / 2);
   text(ctx, 'ACHIEVEMENTS ' + done + '/' + ACH.length, 218, 20, '#9ad8ff', 1, 'center');
   ACH.forEach(([id, name], i) => {
